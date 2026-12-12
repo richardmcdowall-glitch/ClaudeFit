@@ -1,0 +1,12 @@
+{
+  "name": "claudefit",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.cjs src/claudefit-src.html index.html"
+  },
+  "devDependencies": {
+    "@babel/standalone": "^7.26.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

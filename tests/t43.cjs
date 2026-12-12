@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');const fs=require('fs');const N=__dirname+'/node_modules/';
+const map={'react.production.min.js':N+'react/umd/react.production.min.js','react-dom.production.min.js':N+'react-dom/umd/react-dom.production.min.js'};
+const big=fs.readFileSync(__dirname+'/bigdata.json','utf8');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:360,height:780}});const p=await ctx.newPage();
+const cdp=await ctx.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+await p.clock.setFixedTime(new Date('2026-12-14T18:00:00'));
+await ctx.route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await ctx.route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+await ctx.route(/fonts\.|github|gitlab|anthropic|strava/,r=>r.abort());
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(big=>{if(localStorage.getItem('__s'))return;const B=JSON.parse(big);localStorage.setItem('__s','1');localStorage.setItem('rh-seen-ver','5.21.1');localStorage.setItem('rh-last-backup','2026-12-13');
+ localStorage.setItem('rh-health-v3',JSON.stringify(B.health));localStorage.setItem('rh-z2-rides-v1',JSON.stringify(B.rides));localStorage.setItem('rh-skinfold-v1',JSON.stringify(B.sf));},big);
+let t0=Date.now();await p.goto('https://app.test/');await p.waitForFunction(()=>document.getElementById('root').textContent.length>100,null,{timeout:60000});console.log('load (4x slower CPU)',Date.now()-t0,'ms');
+await p.locator('text=/^v5\\./').first().click().catch(()=>{});await p.waitForTimeout(500);
+const nav=async n=>{await p.locator('button,div').filter({hasText:new RegExp('^'+n+'$')}).first().click({timeout:10000});await p.waitForTimeout(800);};
+for(const n of ['🏋️','⏱️','⚙️','🏠'])await nav(n);
+await nav('🏋️');for(const tb of ['📅 History','💪 Exercises','📋 Plan']){await p.getByText(tb).first().click({timeout:8000}).catch(()=>console.log('tab miss',tb));await p.waitForTimeout(700);}
+await p.locator('div[title="Data for Claude"]').click().catch(()=>{});await p.waitForTimeout(600);
+await p.getByText(/Copy for Claude/).first().click().catch(()=>{});await p.waitForTimeout(500);
+console.log('ERR',errs.join(' | ')||'none');await b.close();})();

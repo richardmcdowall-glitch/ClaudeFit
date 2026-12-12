@@ -1,0 +1,36 @@
+const {chromium}=require('playwright');const fs=require('fs');const N=__dirname+'/node_modules/';
+const map={'react.production.min.js':N+'react/umd/react.production.min.js','react-dom.production.min.js':N+'react-dom/umd/react-dom.production.min.js'};
+const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:360,height:780},acceptDownloads:true});const p=await ctx.newPage();
+await p.clock.setFixedTime(new Date('2026-12-12T09:00:00'));
+await ctx.route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await ctx.route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+await ctx.route(/fonts\.|github|gitlab|anthropic|strava/,r=>r.abort());
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{if(localStorage.getItem('__s'))return;localStorage.setItem('__s','1');localStorage.setItem('rh-seen-ver','5.21.0');
+ localStorage.setItem('rh-skinfold-v1',JSON.stringify({'2026-12-05':{chest:10,thigh:10,waist:20,hip:15}}));localStorage.setItem('rh-week-v1',JSON.stringify({weeks:{'2026-12-07':{focus:'test focus'}}}));});
+await p.goto('https://app.test/');await p.waitForTimeout(3000);
+const t=async()=>await p.textContent('#root');
+ok((await t()).includes('No backup file yet'),'Backup reminder shows');
+ok(!(await p.evaluate(()=>document.body.innerText)).includes('const VER'),'Embedded source not visible');
+const [dl]=await Promise.all([p.waitForEvent('download'),p.getByText('Save ⬇').click()]);
+const f=await dl.path();const j=JSON.parse(fs.readFileSync(f,'utf8'));
+ok(j.__ls&&j.__ls['rh-skinfold-v1']&&j.__ls['rh-week-v1'],'Backup includes newer keys');await p.waitForTimeout(300);
+ok(!(await t()).includes('No backup file yet'),'Reminder gone after saving');
+// restore into a fresh context
+const p2=await (await b.newContext({viewport:{width:360,height:780}})).newPage();
+await p2.context().route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await p2.context().route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+await p2.addInitScript(()=>localStorage.setItem('rh-seen-ver','5.21.0'));
+await p2.goto('https://app.test/');await p2.waitForTimeout(2500);
+await p2.locator('button,div').filter({hasText:/^⚙️$/}).first().click();await p2.waitForTimeout(400);
+const tabs=await p2.textContent('#root');const m=tabs.match(/Backup|Export|💾/);
+await p2.getByText(/Export|Backup/).first().click().catch(()=>{});await p2.waitForTimeout(300);
+await p2.getByText('📂 Restore').click();await p2.waitForTimeout(300);
+await p2.locator('input[type=file]').last().setInputFiles(f);await p2.waitForTimeout(3500);
+ok(await p2.evaluate(()=>!!localStorage.getItem('rh-skinfold-v1')&&!!localStorage.getItem('rh-week-v1')),'Restore brings newer keys back');
+// source button
+await p.locator('button,div').filter({hasText:/^⚙️$/}).first().click();await p.waitForTimeout(400);await p.getByText(/Export|Backup/).first().click().catch(()=>{});await p.waitForTimeout(300);
+const [d2]=await Promise.all([p.waitForEvent('download'),p.getByText('🧩 Save source').click()]);
+ok(fs.readFileSync(await d2.path(),'utf8')===fs.readFileSync(__dirname+'/cf.html','utf8'),'Saved source identical to editable file');
+ok(errs.length===0,'No errors '+errs.join('|'));await b.close();})();
