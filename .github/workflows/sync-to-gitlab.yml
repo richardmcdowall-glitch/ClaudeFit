@@ -4,7 +4,7 @@ name: Sync index.html to GitLab
 on:
   push:
     branches: [main]
-    paths: [index.html]
+    paths: [index.html, .github/workflows/sync-to-gitlab.yml]
   workflow_dispatch:
 jobs:
   sync:
