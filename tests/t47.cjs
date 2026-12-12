@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const fs=require('fs');const N=__dirname+'/node_modules/';
+const map={'react.production.min.js':N+'react/umd/react.production.min.js','react-dom.production.min.js':N+'react-dom/umd/react-dom.production.min.js'};
+const big=fs.readFileSync(__dirname+'/bigdata.json','utf8');const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:360,height:780}});const p=await ctx.newPage();
+await p.clock.setFixedTime(new Date('2026-12-12T09:00:00'));
+await ctx.route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await ctx.route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(big=>{const B=JSON.parse(big);localStorage.setItem('rh-seen-ver','5.22.0');localStorage.setItem('rh-last-backup','2026-12-11');localStorage.setItem('rh-trend-days','365');
+ localStorage.setItem('rh-health-v3',JSON.stringify(B.health));localStorage.setItem('rh-skinfold-v1',JSON.stringify(B.sf));},big);
+await p.goto('https://app.test/');await p.waitForTimeout(2500);
+await p.locator('button,div').filter({hasText:/^⏱️$/}).first().click();await p.waitForTimeout(800);
+const tx=await p.textContent('#root');ok(tx.includes('kcal 14d')&&tx.includes('one point per week'),'1y: weekly points, 14d calories');
+await p.locator('div',{has:p.getByText('📈 Trends',{exact:true})}).filter({hasText:'Tap the chart'}).last().screenshot({path:'/mnt/user-data/outputs/45-trends-weekly.png'});
+await p.getByText('30d',{exact:true}).click();await p.waitForTimeout(300);ok(!(await p.textContent('#root')).includes('one point per week'),'30d stays daily');
+ok(errs.length===0,'No errors '+errs.join('|'));await b.close();})();

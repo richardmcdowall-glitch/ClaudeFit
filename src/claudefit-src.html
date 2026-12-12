@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.21.2";
+const VER = "5.22.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -2965,8 +2965,14 @@ function TrendChart({health,title}){
     const W={},K={};(health||[]).forEach(e=>{if(!isDs(e.date))return;const w=parseFloat(e.weight);if(w>0)W[e.date]=w;const k=parseInt(e.calories);if(k>300)K[e.date]=k;});
     const sf=sfLoad();const S={};Object.entries(sf).forEach(([d,r])=>{const v=SF_F.reduce((a,[k])=>a+(+r[k]||0),0);if(v>0&&isDs(d))S[d]=Math.round(v*10)/10;});
     const ds=[];for(let i=0;i<days;i++)ds.push(dsShift(start,i));
-    const avg=(M,d)=>{const v=[];for(let i=0;i<7;i++){const x=M[dsShift(d,-i)];if(x)v.push(x);}return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
-    return ds.map(d=>({d,w:avg(W,d),k:avg(K,d),s:S[d]??null}));
+    // v5.22: weight = 7-day rolling average, calories = 14-day (they swing more day to day)
+    const avg=(M,d,n)=>{const v=[];for(let i=0;i<n;i++){const x=M[dsShift(d,-i)];if(x)v.push(x);}return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+    const daily=ds.map(d=>({d,w:avg(W,d,7),k:avg(K,d,14),s:S[d]??null}));
+    if(days<180)return daily;
+    // 180 days and 1 year: one point per week (that week's average); skinfolds keep their own reading
+    const out=[];for(let i=0;i<daily.length;i+=7){const ch=daily.slice(i,i+7);const m=k=>{const v=ch.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+      const sk=ch.map(r=>r.s).filter(x=>x!=null);out.push({d:ch[ch.length-1].d,w:m("w"),k:m("k"),s:sk.length?sk[sk.length-1]:null});}
+    return out;
   },[health,days]);
   const setRange=n=>{setDays(n);setHi(null);try{localStorage.setItem("rh-trend-days",String(n));}catch{}};
   const X0=34,X1=306,Y0=14,Y1=150,n=D.length;
@@ -2994,7 +3000,7 @@ function TrendChart({health,title}){
     <div style={{display:"flex",flexWrap:"wrap",gap:"4px 12px",marginBottom:4,minHeight:16}}>
       {row?<><span style={{fontSize:11,fontWeight:700,color:C.textMid,fontFamily:MONO}}>{fmt(row.d)}</span>
           {chip(CW,"wt",row.w!=null?row.w.toFixed(1):"–")}{chip(CK,"kcal",row.k!=null?Math.round(row.k):"–")}{row.s!=null&&chip(CS,"skin",row.s)}</>
-        :<>{chip(CW,"Weight 7d",last("w")!=null?last("w").toFixed(1)+chg("w",1):"–")}{chip(CK,"kcal 7d",last("k")!=null?Math.round(last("k"))+chg("k",0):"–")}{chip(CS,"Skinfolds",last("s")!=null?last("s")+chg("s",1):"–")}</>}
+        :<>{chip(CW,"Weight 7d",last("w")!=null?last("w").toFixed(1)+chg("w",1):"–")}{chip(CK,"kcal 14d",last("k")!=null?Math.round(last("k"))+chg("k",0):"–")}{chip(CS,"Skinfolds",last("s")!=null?last("s")+chg("s",1):"–")}</>}
     </div>
     <svg ref={ref} viewBox="0 0 340 172" style={{width:"100%",display:"block",touchAction:"pan-y"}} onPointerDown={pick} onPointerMove={e=>{if(e.buttons||e.pointerType==="touch")pick(e);}} onPointerLeave={()=>setHi(null)}>
       {ticks(wr).map((t,i)=><g key={"w"+i}><line x1={X0} x2={X1} y1={y(t,wr)} y2={y(t,wr)} stroke={C.borderLight} strokeWidth="0.8"/>
@@ -3008,7 +3014,7 @@ function TrendChart({health,title}){
       {hi!=null&&<line x1={x(hi)} x2={x(hi)} y1={Y0-4} y2={Y1} stroke={C.text} strokeWidth="0.8" opacity="0.5"/>}
       {!wv.length&&!kv.length&&!sv.length&&<text x="170" y="85" textAnchor="middle" fontSize="11" fill={C.textDim}>No data in this range yet</text>}
     </svg>
-    <div style={{fontSize:9,color:C.textDim,fontFamily:SANS,marginTop:2}}>Weight: left axis · calories: right axis · skinfold sum on its own scale. Tap the chart to read a day.</div>
+    <div style={{fontSize:9,color:C.textDim,fontFamily:SANS,marginTop:2}}>Weight 7-day and calories 14-day rolling averages{days>=180?", one point per week":""}. Weight: left axis · calories: right axis · skinfold sum on its own scale. Tap the chart to read a {days>=180?"week":"day"}.</div>
   </div>;
 }
 
