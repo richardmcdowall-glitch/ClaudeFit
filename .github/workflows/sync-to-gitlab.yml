@@ -26,3 +26,4 @@ jobs:
           if git diff --cached --quiet; then echo "GitLab already up to date"; exit 0; fi
           git commit -m "Sync index.html from GitHub ${GITHUB_SHA::7}"
           git push origin HEAD
+# Token check 2026-12-13
