@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.22.1";
+const VER = "5.22.2";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -221,6 +221,15 @@ function StravaRide({onClose}){
   const [open,setOpen]=useState(null);const [kind,setKind]=useState("Z2");const [note,setNote]=useState("");const [done,setDone]=useState(null);const [tick,setTick]=useState(0);
   const fileRef=useRef(null);
   const id=stravaId(link);const appLink=/strava\.app\.link/i.test(link);
+  // v5.22.2: a direct .fit link (e.g. MyWhoosh's media.mowl.com/…/workoutsession.fit) is fetched straight into the app;
+  // if the site blocks that, the link opens as a normal download and you pick the file in step 3.
+  const fitUrl=/^https?:\/\/\S+\.fit(\?\S*)?$/i.test(link.trim())?link.trim():null;
+  const [fetching,setFetching]=useState(false);
+  const getFit=async()=>{setErr(null);setDone(null);setFetching(true);
+    try{const res=await fetch(fitUrl);if(!res.ok)throw new Error("HTTP "+res.status);const buf=await res.arrayBuffer();
+      const r=rideSummary(await readRideFile(new File([buf],"workoutsession.fit")));setRide(r);setKind("Z2");}
+    catch(x){window.open(fitUrl,"_blank");setErr("The site didn't allow a direct read, so it's downloading instead. When it's done, tap 📂 Pick file.");}
+    setFetching(false);};
   const dl=id?`https://www.strava.com/activities/${id}/export_original`:null;
   const pick=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;setErr(null);setDone(null);
     try{const r=rideSummary(await readRideFile(f));if(id)r.id="strava-"+id;setRide(r);setKind(/spin/i.test(link+f.name)?"Spin":"Z2");}
@@ -238,17 +247,18 @@ function StravaRide({onClose}){
         <span style={{fontSize:16,fontWeight:800,color:C.text,fontFamily:SANS}}>🚴 Add a ride</span>
         <span onClick={onClose} style={{fontSize:14,color:C.textDim,cursor:"pointer"}}>✕</span></div>
       <div style={box}>
-        <div style={{fontSize:11,color:C.textMid,fontFamily:SANS,marginBottom:8}}>MyWhoosh FIT file? Go straight to step 3. Strava: steps 1–3.</div>
-        <div style={step}>1 · Strava only: paste the ride link</div>
+        <div style={{fontSize:11,color:C.textMid,fontFamily:SANS,marginBottom:8}}>MyWhoosh: paste the .fit link and tap ⬇ Get ride, or pick the FIT file in step 3. Strava: steps 1–3.</div>
+        <div style={step}>1 · Paste the ride link (Strava or MyWhoosh .fit)</div>
         <div style={{display:"flex",gap:6}}>
-          <input value={link} onChange={e=>{setLink(e.target.value);setDone(null);setErr(null);}} placeholder="strava.com/activities/…" style={{flex:1,minWidth:0,padding:"9px 10px",borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontFamily:MONO}}/>
+          <input value={link} onChange={e=>{setLink(e.target.value);setDone(null);setErr(null);}} placeholder="strava.com/activities/… or …/workoutsession.fit" style={{flex:1,minWidth:0,padding:"9px 10px",borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontFamily:MONO}}/>
           <button onClick={async()=>{try{const t=await navigator.clipboard.readText();setLink(t);setErr(null);}catch{setErr("Couldn't read the clipboard. Long-press the box and paste.");}}} style={{padding:"0 12px",borderRadius:8,border:`1px solid ${C.border}`,background:C.card,fontSize:12,fontWeight:700,color:C.text,fontFamily:SANS,cursor:"pointer"}}>Paste</button>
         </div>
         {appLink&&<div style={{fontSize:11,color:C.red,fontFamily:SANS,marginTop:6}}>That's a Strava app link. Open the ride in your browser and copy that address (it has /activities/ in it).</div>}
       </div>
       <div style={box}>
-        <div style={step}>2 · Strava only: download the file</div>
-        {dl?<a href={dl} target="_blank" rel="noopener" style={btn(true)}>⬇ Download from Strava</a>:<div style={btn(false)}>⬇ Download from Strava</div>}
+        <div style={step}>2 · Get the file</div>
+        {fitUrl?<button onClick={getFit} disabled={fetching} style={btn(true)}>{fetching?"Fetching…":"⬇ Get ride from link"}</button>
+          :dl?<a href={dl} target="_blank" rel="noopener" style={btn(true)}>⬇ Download from Strava</a>:<div style={btn(false)}>⬇ Download from Strava</div>}
         <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:6}}>Opens Strava in a new tab and saves the ride file. You need to be logged in to Strava in this browser.</div>
       </div>
       <div style={box}>
