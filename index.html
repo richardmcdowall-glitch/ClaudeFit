@@ -70,7 +70,7 @@ const PD = {
   ewcUrl: "https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",
   z2Url: "https://richardmcdowall-glitch.github.io/Zone2/"
 };
-const VER = "5.22.2";
+const VER = "5.22.3";
 const moodEmoji = v => ["😞", "😕", "😐", "🙂", "😄"][Math.round(v) - 1] || "";
 const readyEmoji = v => ["🪫", "😴", "⚡", "🔥", "💥"][Math.round(v) - 1] || "";
 const MESO = [{
@@ -715,9 +715,9 @@ function StravaRide({
       fontFamily: SANS,
       marginBottom: 8
     }
-  }, "MyWhoosh: paste the .fit link and tap ⬇ Get ride, or pick the FIT file in step 3. Strava: steps 1–3."), React.createElement("div", {
+  }, "MOWL: paste the .fit link and tap ⬇ Get ride, or pick the FIT file in step 3. Strava: steps 1–3."), React.createElement("div", {
     style: step
-  }, "1 · Paste the ride link (Strava or MyWhoosh .fit)"), React.createElement("div", {
+  }, "1 · Paste the ride link (Strava or MOWL .fit)"), React.createElement("div", {
     style: {
       display: "flex",
       gap: 6
@@ -795,7 +795,7 @@ function StravaRide({
     style: box
   }, React.createElement("div", {
     style: step
-  }, "3 · Pick the ride file (MyWhoosh FIT or Strava download)"), React.createElement("input", {
+  }, "3 · Pick the ride file (MOWL FIT or Strava download)"), React.createElement("input", {
     ref: fileRef,
     type: "file",
     onChange: pick,
@@ -17850,7 +17850,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.22.2";
+const VER = "5.22.3";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -18003,7 +18003,7 @@ function rideSummary({pts,meta}){
     ef:ne>=60?parseFloat((ew/eh).toFixed(2)):null,type:meta.type||"Ride",prof};
 }
 const stravaId=t=>{const m=String(t||"").match(/activities\/(\d+)/)||String(t||"").trim().match(/^(\d{6,})$/);return m?m[1]:null;};
-// v5.22.1: the same ride imported twice (Strava link and MyWhoosh file) updates one entry instead of duplicating.
+// v5.22.1: the same ride imported twice (Strava link and MOWL file) updates one entry instead of duplicating.
 // Same ride = same start time (±2 min), or, for older entries without one, same day and duration within 3 min.
 function saveRide(r){const cur=JSON.parse(localStorage.getItem("rh-z2-rides-v1")||"{}");
   let key=cur[r.id]?r.id:Object.keys(cur).find(k=>{const x=cur[k];if(!x||x.ds!==r.ds)return false;
@@ -18032,7 +18032,7 @@ function StravaRide({onClose}){
   const [open,setOpen]=useState(null);const [kind,setKind]=useState("Z2");const [note,setNote]=useState("");const [done,setDone]=useState(null);const [tick,setTick]=useState(0);
   const fileRef=useRef(null);
   const id=stravaId(link);const appLink=/strava\.app\.link/i.test(link);
-  // v5.22.2: a direct .fit link (e.g. MyWhoosh's media.mowl.com/…/workoutsession.fit) is fetched straight into the app;
+  // v5.22.2: a direct .fit link (e.g. MOWL's media.mowl.com/…/workoutsession.fit) is fetched straight into the app;
   // if the site blocks that, the link opens as a normal download and you pick the file in step 3.
   const fitUrl=/^https?:\/\/\S+\.fit(\?\S*)?$/i.test(link.trim())?link.trim():null;
   const [fetching,setFetching]=useState(false);
@@ -18058,8 +18058,8 @@ function StravaRide({onClose}){
         <span style={{fontSize:16,fontWeight:800,color:C.text,fontFamily:SANS}}>🚴 Add a ride</span>
         <span onClick={onClose} style={{fontSize:14,color:C.textDim,cursor:"pointer"}}>✕</span></div>
       <div style={box}>
-        <div style={{fontSize:11,color:C.textMid,fontFamily:SANS,marginBottom:8}}>MyWhoosh: paste the .fit link and tap ⬇ Get ride, or pick the FIT file in step 3. Strava: steps 1–3.</div>
-        <div style={step}>1 · Paste the ride link (Strava or MyWhoosh .fit)</div>
+        <div style={{fontSize:11,color:C.textMid,fontFamily:SANS,marginBottom:8}}>MOWL: paste the .fit link and tap ⬇ Get ride, or pick the FIT file in step 3. Strava: steps 1–3.</div>
+        <div style={step}>1 · Paste the ride link (Strava or MOWL .fit)</div>
         <div style={{display:"flex",gap:6}}>
           <input value={link} onChange={e=>{setLink(e.target.value);setDone(null);setErr(null);}} placeholder="strava.com/activities/… or …/workoutsession.fit" style={{flex:1,minWidth:0,padding:"9px 10px",borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontFamily:MONO}}/>
           <button onClick={async()=>{try{const t=await navigator.clipboard.readText();setLink(t);setErr(null);}catch{setErr("Couldn't read the clipboard. Long-press the box and paste.");}}} style={{padding:"0 12px",borderRadius:8,border:`1px solid ${C.border}`,background:C.card,fontSize:12,fontWeight:700,color:C.text,fontFamily:SANS,cursor:"pointer"}}>Paste</button>
@@ -18073,7 +18073,7 @@ function StravaRide({onClose}){
         <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:6}}>Opens Strava in a new tab and saves the ride file. You need to be logged in to Strava in this browser.</div>
       </div>
       <div style={box}>
-        <div style={step}>3 · Pick the ride file (MyWhoosh FIT or Strava download)</div>
+        <div style={step}>3 · Pick the ride file (MOWL FIT or Strava download)</div>
         <input ref={fileRef} type="file" onChange={pick} style={{display:"none"}}/>
         <button onClick={()=>fileRef.current&&fileRef.current.click()} style={btn(true)}>📂 Pick file</button>
         {err&&<div style={{fontSize:11,color:C.red,fontFamily:SANS,marginTop:6}}>{err}</div>}
