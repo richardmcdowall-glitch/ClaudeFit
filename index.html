@@ -70,7 +70,7 @@ const PD = {
   ewcUrl: "https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",
   z2Url: "https://richardmcdowall-glitch.github.io/Zone2/"
 };
-const VER = "5.22.0";
+const VER = "5.22.1";
 const moodEmoji = v => ["😞", "😕", "😐", "🙂", "😄"][Math.round(v) - 1] || "";
 const readyEmoji = v => ["🪫", "😴", "⚡", "🔥", "💥"][Math.round(v) - 1] || "";
 const MESO = [{
@@ -458,6 +458,7 @@ function rideSummary({
   const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return {
     id: "file-" + pts[0].t,
+    t0: pts[0].t,
     ds,
     min: Math.round(act / 60),
     w: nw ? Math.round(sw / nw) : 0,
@@ -473,10 +474,18 @@ const stravaId = t => {
 };
 function saveRide(r) {
   const cur = JSON.parse(localStorage.getItem("rh-z2-rides-v1") || "{}");
-  const isNew = !cur[r.id];
-  cur[r.id] = {
-    ...(cur[r.id] || {}),
-    ...r
+  let key = cur[r.id] ? r.id : Object.keys(cur).find(k => {
+    const x = cur[k];
+    if (!x || x.ds !== r.ds) return false;
+    if (x.t0 && r.t0) return Math.abs(x.t0 - r.t0) <= 120;
+    return Math.abs((+x.min || 0) - (+r.min || 0)) <= 3;
+  });
+  const isNew = !key;
+  key = key || r.id;
+  cur[key] = {
+    ...(cur[key] || {}),
+    ...r,
+    id: key
   };
   localStorage.setItem("rh-z2-rides-v1", JSON.stringify(cur));
   return isNew;
@@ -585,6 +594,7 @@ function StravaRide({
   const save = () => {
     const isNew = saveRide({
       id: ride.id,
+      t0: ride.t0,
       ds: ride.ds,
       min: ride.min,
       ef: ride.ef,
@@ -670,7 +680,7 @@ function StravaRide({
       color: C.text,
       fontFamily: SANS
     }
-  }, "🚴 Ride from Strava"), React.createElement("span", {
+  }, "🚴 Add a ride"), React.createElement("span", {
     onClick: onClose,
     style: {
       fontSize: 14,
@@ -680,8 +690,15 @@ function StravaRide({
   }, "✕")), React.createElement("div", {
     style: box
   }, React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: C.textMid,
+      fontFamily: SANS,
+      marginBottom: 8
+    }
+  }, "MyWhoosh FIT file? Go straight to step 3. Strava: steps 1–3."), React.createElement("div", {
     style: step
-  }, "1 · Paste the ride link"), React.createElement("div", {
+  }, "1 · Strava only: paste the ride link"), React.createElement("div", {
     style: {
       display: "flex",
       gap: 6
@@ -737,7 +754,7 @@ function StravaRide({
     style: box
   }, React.createElement("div", {
     style: step
-  }, "2 · Download the file"), dl ? React.createElement("a", {
+  }, "2 · Strava only: download the file"), dl ? React.createElement("a", {
     href: dl,
     target: "_blank",
     rel: "noopener",
@@ -755,7 +772,7 @@ function StravaRide({
     style: box
   }, React.createElement("div", {
     style: step
-  }, "3 · Pick the downloaded file"), React.createElement("input", {
+  }, "3 · Pick the ride file (MyWhoosh FIT or Strava download)"), React.createElement("input", {
     ref: fileRef,
     type: "file",
     onChange: pick,
@@ -17551,7 +17568,7 @@ function App() {
     }
   }, React.createElement("button", {
     onClick: () => setShowStrava(true),
-    title: "Ride from Strava",
+    title: "Add a ride",
     style: {
       fontSize: 13,
       padding: "6px 9px",
@@ -17810,7 +17827,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.22.0";
+const VER = "5.22.1";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -17959,11 +17976,16 @@ function rideSummary({pts,meta}){
   let prof=Array.from(bins,b=>b?[b.nw?Math.round(b.w/b.nw):0,b.nh?Math.round(b.h/b.nh):0]:[0,0]);
   if(prof.length>120){const f=Math.ceil(prof.length/120),o=[];for(let i=0;i<prof.length;i+=f){const c=prof.slice(i,i+f);o.push([Math.round(c.reduce((x,y)=>x+y[0],0)/c.length),Math.round(c.reduce((x,y)=>x+y[1],0)/c.length)]);}prof=o;}
   const d=new Date(pts[0].t*1000);const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  return {id:"file-"+pts[0].t,ds,min:Math.round(act/60),w:nw?Math.round(sw/nw):0,hr:nh?Math.round(sh/nh):0,
+  return {id:"file-"+pts[0].t,t0:pts[0].t,ds,min:Math.round(act/60),w:nw?Math.round(sw/nw):0,hr:nh?Math.round(sh/nh):0,
     ef:ne>=60?parseFloat((ew/eh).toFixed(2)):null,type:meta.type||"Ride",prof};
 }
 const stravaId=t=>{const m=String(t||"").match(/activities\/(\d+)/)||String(t||"").trim().match(/^(\d{6,})$/);return m?m[1]:null;};
-function saveRide(r){const cur=JSON.parse(localStorage.getItem("rh-z2-rides-v1")||"{}");const isNew=!cur[r.id];cur[r.id]={...(cur[r.id]||{}),...r};localStorage.setItem("rh-z2-rides-v1",JSON.stringify(cur));return isNew;}
+// v5.22.1: the same ride imported twice (Strava link and MyWhoosh file) updates one entry instead of duplicating.
+// Same ride = same start time (±2 min), or, for older entries without one, same day and duration within 3 min.
+function saveRide(r){const cur=JSON.parse(localStorage.getItem("rh-z2-rides-v1")||"{}");
+  let key=cur[r.id]?r.id:Object.keys(cur).find(k=>{const x=cur[k];if(!x||x.ds!==r.ds)return false;
+    if(x.t0&&r.t0)return Math.abs(x.t0-r.t0)<=120;return Math.abs((+x.min||0)-(+r.min||0))<=3;});
+  const isNew=!key;key=key||r.id;cur[key]={...(cur[key]||{}),...r,id:key};localStorage.setItem("rh-z2-rides-v1",JSON.stringify(cur));return isNew;}
 function delRide(id){const cur=JSON.parse(localStorage.getItem("rh-z2-rides-v1")||"{}");delete cur[id];localStorage.setItem("rh-z2-rides-v1",JSON.stringify(cur));}
 
 function RideProfile({prof,h=90}){
@@ -17991,7 +18013,7 @@ function StravaRide({onClose}){
   const pick=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;setErr(null);setDone(null);
     try{const r=rideSummary(await readRideFile(f));if(id)r.id="strava-"+id;setRide(r);setKind(/spin/i.test(link+f.name)?"Spin":"Z2");}
     catch(x){setErr(x.message||"Couldn't read that file.");setRide(null);}};
-  const save=()=>{const isNew=saveRide({id:ride.id,ds:ride.ds,min:ride.min,ef:ride.ef,w:ride.w,hr:ride.hr,prof:ride.prof,kind:kind==="Z2"?"Z2 ride":kind==="Spin"?"Spin class":kind==="Sweet spot"?"Sweet spot":"Ride",note:note.trim()});
+  const save=()=>{const isNew=saveRide({id:ride.id,t0:ride.t0,ds:ride.ds,min:ride.min,ef:ride.ef,w:ride.w,hr:ride.hr,prof:ride.prof,kind:kind==="Z2"?"Z2 ride":kind==="Spin"?"Spin class":kind==="Sweet spot"?"Sweet spot":"Ride",note:note.trim()});
     setDone(isNew?"Saved ✓":"Updated ✓");setRide(null);setLink("");setNote("");setTick(t=>t+1);};
   const recent=z2Rides().slice(-4).reverse();
   const box={background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:10,marginBottom:10};
@@ -18001,10 +18023,11 @@ function StravaRide({onClose}){
   return <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:450,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:12}}>
     <div onClick={e=>e.stopPropagation()} style={{background:C.bg,borderRadius:16,padding:14,width:"100%",maxWidth:440,maxHeight:"90vh",overflow:"auto",boxShadow:"0 8px 30px rgba(0,0,0,0.35)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:10}}>
-        <span style={{fontSize:16,fontWeight:800,color:C.text,fontFamily:SANS}}>🚴 Ride from Strava</span>
+        <span style={{fontSize:16,fontWeight:800,color:C.text,fontFamily:SANS}}>🚴 Add a ride</span>
         <span onClick={onClose} style={{fontSize:14,color:C.textDim,cursor:"pointer"}}>✕</span></div>
       <div style={box}>
-        <div style={step}>1 · Paste the ride link</div>
+        <div style={{fontSize:11,color:C.textMid,fontFamily:SANS,marginBottom:8}}>MyWhoosh FIT file? Go straight to step 3. Strava: steps 1–3.</div>
+        <div style={step}>1 · Strava only: paste the ride link</div>
         <div style={{display:"flex",gap:6}}>
           <input value={link} onChange={e=>{setLink(e.target.value);setDone(null);setErr(null);}} placeholder="strava.com/activities/…" style={{flex:1,minWidth:0,padding:"9px 10px",borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontFamily:MONO}}/>
           <button onClick={async()=>{try{const t=await navigator.clipboard.readText();setLink(t);setErr(null);}catch{setErr("Couldn't read the clipboard. Long-press the box and paste.");}}} style={{padding:"0 12px",borderRadius:8,border:`1px solid ${C.border}`,background:C.card,fontSize:12,fontWeight:700,color:C.text,fontFamily:SANS,cursor:"pointer"}}>Paste</button>
@@ -18012,12 +18035,12 @@ function StravaRide({onClose}){
         {appLink&&<div style={{fontSize:11,color:C.red,fontFamily:SANS,marginTop:6}}>That's a Strava app link. Open the ride in your browser and copy that address (it has /activities/ in it).</div>}
       </div>
       <div style={box}>
-        <div style={step}>2 · Download the file</div>
+        <div style={step}>2 · Strava only: download the file</div>
         {dl?<a href={dl} target="_blank" rel="noopener" style={btn(true)}>⬇ Download from Strava</a>:<div style={btn(false)}>⬇ Download from Strava</div>}
         <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:6}}>Opens Strava in a new tab and saves the ride file. You need to be logged in to Strava in this browser.</div>
       </div>
       <div style={box}>
-        <div style={step}>3 · Pick the downloaded file</div>
+        <div style={step}>3 · Pick the ride file (MyWhoosh FIT or Strava download)</div>
         <input ref={fileRef} type="file" onChange={pick} style={{display:"none"}}/>
         <button onClick={()=>fileRef.current&&fileRef.current.click()} style={btn(true)}>📂 Pick file</button>
         {err&&<div style={{fontSize:11,color:C.red,fontFamily:SANS,marginTop:6}}>{err}</div>}
@@ -22199,7 +22222,7 @@ function App() {
       <div style={{maxWidth:600,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
         <div style={{display:"flex",gap:4}}>{nav.map(({k,i})=>(<button key={k} onClick={()=>{if(k==="settings")setShowSettingsDot(false);setScreen(k);}} style={{padding:"6px 12px",borderRadius:14,border:"none",cursor:"pointer",fontSize:20,background:screen===k?"rgba(245,197,24,0.25)":"transparent",filter:screen===k?"none":"grayscale(0.5) opacity(0.5)",position:"relative"}}><span>{i}</span>{k==="settings"&&showSettingsDot&&<span style={{position:"absolute",top:4,right:4,width:8,height:8,borderRadius:"50%",background:"#c8352e",animation:"pulse 1.5s infinite"}}/>}</button>))}</div>
         <div style={{display:"flex",gap:6}}>
-        <button onClick={()=>setShowStrava(true)} title="Ride from Strava" style={{fontSize:13,padding:"6px 9px",borderRadius:10,border:"none",background:"rgba(252,76,2,0.85)",color:"#fff",fontWeight:800,fontFamily:SANS,cursor:"pointer"}}>＋🚴</button>
+        <button onClick={()=>setShowStrava(true)} title="Add a ride" style={{fontSize:13,padding:"6px 9px",borderRadius:10,border:"none",background:"rgba(252,76,2,0.85)",color:"#fff",fontWeight:800,fontFamily:SANS,cursor:"pointer"}}>＋🚴</button>
         <a href={profile?.z2Url||PD.z2Url} style={{fontSize:16,textDecoration:"none",padding:"6px 10px",borderRadius:10,background:"rgba(255,255,255,0.08)",display:"flex",alignItems:"center",gap:4}}>
           <span>🚴</span><span style={{fontSize:9,color:"rgba(255,255,255,0.5)",fontFamily:SANS,fontWeight:600}}>Z2</span></a>
         </div>
