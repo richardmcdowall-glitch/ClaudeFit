@@ -70,7 +70,7 @@ const PD = {
   ewcUrl: "https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",
   z2Url: "https://richardmcdowall-glitch.github.io/Zone2/"
 };
-const VER = "5.23.0";
+const VER = "5.23.1";
 const moodEmoji = v => ["😞", "😕", "😐", "🙂", "😄"][Math.round(v) - 1] || "";
 const readyEmoji = v => ["🪫", "😴", "⚡", "🔥", "💥"][Math.round(v) - 1] || "";
 const MESO = [{
@@ -589,7 +589,7 @@ function StravaRide({
       setKind("Z2");
     } catch (x) {
       window.open(fitUrl, "_blank");
-      setErr("The site didn't allow a direct read, so it's downloading instead. When it's done, tap 📂 Pick file.");
+      setErr("MOWL didn't allow a direct read, so it's downloading instead (Downloads → workoutsession.fit). When it's done, tap 📂 Pick file.");
     }
     setFetching(false);
   };
@@ -791,7 +791,7 @@ function StravaRide({
       fontFamily: SANS,
       marginTop: 6
     }
-  }, "Opens Strava in a new tab and saves the ride file. You need to be logged in to Strava in this browser.")), React.createElement("div", {
+  }, fitUrl ? "Reads the ride straight from the link. If MOWL blocks that, the file downloads to your Downloads folder instead (workoutsession.fit)." : "Opens Strava in a new tab and saves the ride file to your Downloads folder. You need to be logged in to Strava in this browser.")), React.createElement("div", {
     style: box
   }, React.createElement("div", {
     style: step
@@ -17851,7 +17851,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.23.0";
+const VER = "5.23.1";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -18040,7 +18040,7 @@ function StravaRide({onClose}){
   const getFit=async()=>{setErr(null);setDone(null);setFetching(true);
     try{const res=await fetch(fitUrl);if(!res.ok)throw new Error("HTTP "+res.status);const buf=await res.arrayBuffer();
       const r=rideSummary(await readRideFile(new File([buf],"workoutsession.fit")));setRide(r);setKind("Z2");}
-    catch(x){window.open(fitUrl,"_blank");setErr("The site didn't allow a direct read, so it's downloading instead. When it's done, tap 📂 Pick file.");}
+    catch(x){window.open(fitUrl,"_blank");setErr("MOWL didn't allow a direct read, so it's downloading instead (Downloads → workoutsession.fit). When it's done, tap 📂 Pick file.");}
     setFetching(false);};
   const dl=id?`https://www.strava.com/activities/${id}/export_original`:null;
   const pick=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;setErr(null);setDone(null);
@@ -18071,7 +18071,7 @@ function StravaRide({onClose}){
         <div style={step}>2 · Get the file</div>
         {fitUrl?<button onClick={getFit} disabled={fetching} style={btn(true)}>{fetching?"Fetching…":"⬇ Get ride from link"}</button>
           :dl?<a href={dl} target="_blank" rel="noopener" style={btn(true)}>⬇ Download from Strava</a>:<div style={btn(false)}>⬇ Download from Strava</div>}
-        <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:6}}>Opens Strava in a new tab and saves the ride file. You need to be logged in to Strava in this browser.</div>
+        <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:6}}>{fitUrl?"Reads the ride straight from the link. If MOWL blocks that, the file downloads to your Downloads folder instead (workoutsession.fit).":"Opens Strava in a new tab and saves the ride file to your Downloads folder. You need to be logged in to Strava in this browser."}</div>
       </div>
       <div style={box}>
         <div style={step}>3 · Pick the ride file (MOWL FIT or Strava download)</div>
