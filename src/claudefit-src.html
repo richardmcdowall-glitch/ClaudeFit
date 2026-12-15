@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.23.1";
+const VER = "5.24.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -205,7 +205,7 @@ function RideProfile({prof,h=90}){
   const W=360,n=prof.length,mw=Math.max(...prof.map(x=>x[0]),50),hs=prof.map(x=>x[1]).filter(v=>v>0),hlo=hs.length?Math.min(...hs)-5:0,hhi=hs.length?Math.max(...hs)+5:1;
   const X=i=>(i/(n-1))*W,Yw=v=>h-(v/(mw*1.1))*h,Yh=v=>h-((v-hlo)/Math.max(hhi-hlo,1))*h;
   const wp=prof.map((x,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Yw(x[0]).toFixed(1)}`).join(" ");
-  const hp=hs.length?prof.map((x,i)=>x[1]>0?`${i?"L":"M"}${X(i).toFixed(1)},${Yh(x[1]).toFixed(1)}`:"").join(" "):"";
+  let pen=false;const hp=hs.length?prof.map((x,i)=>{if(!(x[1]>0)){pen=false;return "";}const c=`${pen?"L":"M"}${X(i).toFixed(1)},${Yh(x[1]).toFixed(1)}`;pen=true;return c;}).join(" "):"";
   return <div style={{marginBottom:8}}>
     <svg viewBox={`0 0 ${W} ${h}`} style={{width:"100%",height:h,display:"block",background:C.surface,borderRadius:8}} preserveAspectRatio="none">
       <path d={wp+` L${W},${h} L0,${h} Z`} fill={C.accent} opacity="0.35"/>
@@ -3038,6 +3038,7 @@ function TrendChart({health,title}){
 
 // ─── BIKE WEEKS (v5.20) ────────────────────────────────────────────────────
 function BikeWeeks({ftp,health}){
+  const [openW,setOpenW]=useState(null);const [openR,setOpenR]=useState(null);
   const rides=z2Rides().filter(r=>isDs(r.ds));
   const thisMon=wkMonday(todayStr());const weeks=[];for(let i=0;i<8;i++)weeks.push(dsShift(thisMon,-7*i));
   const rowsW=weeks.map(m=>{const rs=rides.filter(r=>r.ds>=m&&r.ds<=dsShift(m,6));const min=rs.reduce((a,r)=>a+(+r.min||0),0);
@@ -3054,13 +3055,22 @@ function BikeWeeks({ftp,health}){
       <span style={{fontSize:11,fontFamily:MONO,color:C.textMid}}>FTP <b style={{color:C.text}}>{ftp} W</b>{kg?<> · <b style={{color:C.text}}>{(ftp/kg).toFixed(2)}</b> W/kg</>:null}</span></div>
     <table style={{width:"100%",borderCollapse:"collapse"}}>
       <thead><tr><th style={{...th,textAlign:"left"}}>Week of</th><th style={th}>Rides</th><th style={th}>Hours</th><th style={th}>Avg W</th><th style={th}>EF</th></tr></thead>
-      <tbody>{rowsW.map((r,i)=><tr key={r.m} style={{opacity:r.n?1:0.45}}>
+      <tbody>{rowsW.map((r,i)=><React.Fragment key={r.m}><tr onClick={()=>r.n&&setOpenW(openW===r.m?null:r.m)} style={{opacity:r.n?1:0.45,cursor:r.n?"pointer":"default",background:openW===r.m?C.accent+"22":"transparent"}}>
         <td style={{...td,textAlign:"left",fontFamily:SANS,fontSize:11}}>{i===0?"This week":new Date(r.m+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td>
         <td style={td}>{r.n||"–"}</td><td style={td}>{r.min?(r.min/60).toFixed(1):"–"}</td>
         <td style={td}>{r.aw?Math.round(r.aw):"–"}</td>
-        <td style={{...td,fontWeight:700,color:r.ef&&rowsW[i+1]?.ef?(r.ef>=rowsW[i+1].ef?C.green:C.red):C.text}}>{r.ef?r.ef.toFixed(2):"–"}</td></tr>)}</tbody>
+        <td style={{...td,fontWeight:700,color:r.ef&&rowsW[i+1]?.ef?(r.ef>=rowsW[i+1].ef?C.green:C.red):C.text}}>{r.ef?r.ef.toFixed(2):"–"}</td></tr>
+        {openW===r.m&&<tr><td colSpan={5} style={{padding:"4px 0 8px"}}>
+          {rides.filter(x=>x.ds>=r.m&&x.ds<=dsShift(r.m,6)).sort((a,b)=>a.ds<b.ds?-1:1).map(x=><div key={x.id} style={{borderTop:`1px solid ${C.borderLight}`,padding:"6px 2px"}}>
+            <div onClick={()=>setOpenR(openR===x.id?null:x.id)} style={{display:"flex",justifyContent:"space-between",gap:6,cursor:x.prof?"pointer":"default",fontSize:11,fontFamily:MONO,color:C.text}}>
+              <span style={{fontFamily:SANS,fontWeight:700}}>{new Date(x.ds+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric"})} · {x.kind||"Ride"}{x.prof?" 📈":""}</span>
+              <span>{x.min} min · {x.w||"–"} W · {x.hr||"–"} bpm · EF {x.ef??"–"}</span></div>
+            {x.note&&<div style={{fontSize:10,color:C.textMid,fontFamily:SANS,marginTop:2}}>💬 {x.note}</div>}
+            {openR===x.id&&x.prof&&<div style={{marginTop:6}}><RideProfile prof={x.prof}/></div>}
+          </div>)}
+        </td></tr>}</React.Fragment>)}</tbody>
     </table>
-    <div style={{fontSize:9,color:C.textDim,fontFamily:SANS,marginTop:4}}>Rides from Z2 CTRL and Ride from Strava. Avg W and EF are weighted by ride time. EF green = up on the week before. W/kg uses your 7-day average weight.</div>
+    <div style={{fontSize:9,color:C.textDim,fontFamily:SANS,marginTop:4}}>Tap a week to see its rides, and a ride with 📈 for its chart. Rides from Z2 CTRL and ＋🚴 Add a ride. Avg W and EF are weighted by ride time. EF green = up on the week before. W/kg uses your 7-day average weight.</div>
   </div>;
 }
 
