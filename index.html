@@ -70,7 +70,7 @@ const PD = {
   ewcUrl: "https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",
   z2Url: "https://richardmcdowall-glitch.github.io/Zone2/"
 };
-const VER = "5.22.3";
+const VER = "5.23.0";
 const moodEmoji = v => ["😞", "😕", "😐", "🙂", "😄"][Math.round(v) - 1] || "";
 const readyEmoji = v => ["🪫", "😴", "⚡", "🔥", "💥"][Math.round(v) - 1] || "";
 const MESO = [{
@@ -6967,6 +6967,7 @@ function ExerciseNotes({
     Object.entries(gym || {}).forEach(([d, e]) => Object.entries(e?.exNotes || {}).forEach(([id, note]) => {
       if (!note) return;
       const nm = exNameOf(id, e, idMap).replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(\s+\w{3})?$/, "").trim();
+      if (/\d{10,}/.test(nm)) return;
       const k = exKey(nm);
       if (!k) return;
       if (!m[k]) m[k] = {
@@ -17850,7 +17851,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.22.3";
+const VER = "5.23.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -19694,6 +19695,8 @@ function ExerciseNotes({gym,idMap,onGoToDate}){
     const m={};
     Object.entries(gym||{}).forEach(([d,e])=>Object.entries(e?.exNotes||{}).forEach(([id,note])=>{
       if(!note)return;const nm=exNameOf(id,e,idMap).replace(/\s*\(.*?\)\s*/g," ").replace(/\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(\s+\w{3})?$/,"").trim();
+      // v5.23: hide notes from old one-off plans whose exercise name was lost (shows as e.g. "Fri 1777617599023 R9bp")
+      if(/\d{10,}/.test(nm))return;
       const k=exKey(nm);if(!k)return;
       if(!m[k])m[k]={id,name:nm,count:0,last:d};m[k].count++;if(d>m[k].last){m[k].last=d;m[k].name=nm;m[k].id=id;}}));
     const out={};Object.values(m).forEach(v=>{out[v.name]=v;});

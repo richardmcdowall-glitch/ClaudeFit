@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');const fs=require('fs');const N=__dirname+'/node_modules/';
+const map={'react.production.min.js':N+'react/umd/react.production.min.js','react-dom.production.min.js':N+'react-dom/umd/react-dom.production.min.js'};
+const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:360,height:780}})).newPage();
+await p.context().route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await p.context().route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{localStorage.setItem('rh-seen-ver','5.23.0');localStorage.setItem('rh-last-backup','2099-01-01');
+ localStorage.setItem('rh-workout-log-v2',JSON.stringify({'2026-05-08':{lifting:true,sets:{fp:[{weight:'20',reps:'12',done:true}],fri_1777617599023_r9bp:[{weight:'20',reps:'12',done:true}]},exNotes:{fp:'elbows high',fri_1777617599023_r9bp:'Do first as bw'}}}));});
+await p.goto('https://app.test/');await p.waitForTimeout(2500);
+await p.locator('button,div').filter({hasText:/^⏱️$/}).first().click();await p.waitForTimeout(700);
+await p.getByText('📜 Exercise notes').click();await p.waitForTimeout(300);
+const t=await p.textContent('#root');console.log((t.match(/📜 Exercise notes.{0,120}/)||[''])[0]);
+ok(t.includes('Face Pulls')&&!/\d{10,}/.test((t.match(/📜 Exercise notes.{0,200}/)||[''])[0]),'Coded names hidden, real ones kept');
+ok(errs.length===0,'No errors '+errs.join('|'));await b.close();})();
