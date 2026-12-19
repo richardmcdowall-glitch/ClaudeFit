@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "5.24.0";
+const VER = "6.0.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -1677,28 +1677,29 @@ const MINE_UP={
   sk:[],
   finisher:true,
 };
-// Full-Body (default, Sept 2026 PDF) — 15 sets. Laterals are Round 0, done fresh, as one drop set (v4.8).
-// Round 4 ("sk") carries the dips→dead-bugs finishing chain as real logged sets, not a reminder.
+// Full-Body (default). v5.25: shoulder focus until Apr/May 2027 — Military Press replaces Dips and opens
+// the session fresh (Round 0); Lateral Raises (drop set) move to the finish with Dead Bugs.
+// Back Extensions stay (RDL returns as a main lift in the spring leg phase).
 const FULLBODY={
   // v5.18: laterals 1 straight + 1 drop set; calf raises out; face pulls 2 straight + 1 drop set;
   // pull-ups for strength (2 × 4–5, +2.5 kg at 5 on both sets); a 1–5 ladder replaces the bodyweight set.
-  r0:[{id:"latr",name:"Lateral Raises",unit:"kg",reps:12,sets:2,tip:"set 2 = drop set"}],
-  r1:[{id:"bss",name:"Bulgarian Split Squat",unit:"kg",reps:9,sets:2},{id:"sptl",name:"Side plank with top-leg raise",unit:"BW",reps:12,sets:2,tip:"per side · bent knee → straight leg"}],
+  r0:[{id:"mpress",name:"Military Press",unit:"kg",reps:8,repsLabel:"6–10",sets:3,tip:"barbell, standing · 2–3 × 6–10 · stop 1–2 reps short",cue:"Brace hard, no leaning back. If lower back is tired, press seated."}],
+  r1:[{id:"bss",name:"Bulgarian Split Squat",unit:"kg",reps:9,sets:2,tip:"or 🔁 Leg Press"},{id:"sptl",name:"Side plank with top-leg raise",unit:"BW",reps:12,sets:2,tip:"per side · bent knee → straight leg"}],
   r2:[{id:"bext",name:"Back Extension",unit:"BW",reps:10,sets:2},{id:"fp",name:"Face Pulls",unit:"kg",reps:13,sets:3,tip:"set 3 = drop set"}],
   r3:[{id:"wpu",name:"Weighted Pull-ups",unit:"kg",reps:5,sets:2,tip:"2 × 4–5 heavy · 3 min rest"},{id:"pladder",name:"Pull-up ladder",unit:"BW",reps:15,sets:1,tip:"1-2-3-4-5 · 20–30 s between rungs"}],
-  sk:[{id:"dips",name:"Dips (trial)",unit:"BW",reps:7,sets:2},{id:"db",name:"Dead Bugs",unit:"BW",reps:11,sets:2}],
+  sk:[{id:"latr",name:"Lateral Raises",unit:"kg",reps:12,sets:2,tip:"set 2 = drop set"},{id:"db",name:"Dead Bugs",unit:"BW",reps:11,sets:2}],
   finisher:false,
 };
 // Quick / time-sensitive — ~7 sets. Middle slot defaults to Weighted Pull-ups;
-// swap (🔁) to Dips or Press-ups on the day per the rotate brief.
+// swap (🔁) to Military Press or Press-ups on the day per the rotate brief.
 const QUICKR={
   r1:[{id:"rdl",name:"RDL (straps)",unit:"kg",reps:7,sets:2},{id:"sptl",name:"Side plank with top-leg raise",unit:"BW",reps:12,sets:2,tip:"per side · bent knee → straight leg"}],
-  r2:[{id:"wpu",name:"Weighted Pull-ups",unit:"kg",reps:5,sets:2}],
+  r2:[{id:"wpu",name:"Weighted Pull-ups",unit:"kg",reps:5,sets:2,tip:"rotate: 🔁 Military Press or Press-ups"}],
   r3:[],
   sk:[{id:"db",name:"Dead Bugs",unit:"BW",reps:11,sets:1}],
   finisher:false,
 };
-const GYM_MUS={sptl:["abs","glutes"],pladder:["lats","biceps"],lsit:["abs","triceps"],fp:["shoulders"],dips:["chest","shoulders","triceps"],chins:["lats","shoulders","biceps"],lc:["hamstrings"],rc:["forearms","biceps"],cal:["calves"],lp:["quads","glutes"],db:["abs"],gb:["glutes"],ww:["shoulders","triceps"],ku:["shoulders"],legpress:["quads","glutes"],cbc:["biceps"],tpd:["triceps"],fw:["forearms"],wpu:["lats","shoulders","biceps"],latr:["shoulders"],cpd:["triceps"],rdl:["hamstrings","glutes","lowerback"],bss:["quads","glutes"],bext:["hamstrings","glutes","lowerback"],bwpu:["lats","shoulders","biceps"],pushup:["chest","shoulders","triceps"]};
+const GYM_MUS={mpress:["shoulders","triceps"],sptl:["abs","glutes"],pladder:["lats","biceps"],lsit:["abs","triceps"],fp:["shoulders"],dips:["chest","shoulders","triceps"],chins:["lats","shoulders","biceps"],lc:["hamstrings"],rc:["forearms","biceps"],cal:["calves"],lp:["quads","glutes"],db:["abs"],gb:["glutes"],ww:["shoulders","triceps"],ku:["shoulders"],legpress:["quads","glutes"],cbc:["biceps"],tpd:["triceps"],fw:["forearms"],wpu:["lats","shoulders","biceps"],latr:["shoulders"],cpd:["triceps"],rdl:["hamstrings","glutes","lowerback"],bss:["quads","glutes"],bext:["hamstrings","glutes","lowerback"],bwpu:["lats","shoulders","biceps"],pushup:["chest","shoulders","triceps"]};
 
 // ─── MIC: speech-to-text via the browser (Chrome/Android). Hidden where unsupported. ───
 function MicButton({onText,style}){
@@ -1840,6 +1841,8 @@ function GymExRow2({ex,logged,planned,weight,reps,lastW,feel,note,history,effort
           :last?<div style={{fontSize:9,color:last.effort==="up"?C.green:last.effort==="down"?C.red:C.textDim,fontFamily:MONO,marginTop:2,lineHeight:1.3}}>last {last.w?`${last.w}×`:""}{last.r} {EFFORT_ICON[last.effort||"strong"]} {EFFORT_HINT[last.effort||"strong"]}</div>
           :useW&&lastW&&<div style={{fontSize:9,color:C.textDim,fontFamily:MONO,marginTop:2}}>last {lastW}</div>}
           {ex.tip&&<div style={{fontSize:9,fontWeight:700,color:C.blue,fontFamily:MONO,marginTop:2}}>{ex.tip}</div>}
+          {ex.cue&&<div style={{fontSize:10,color:C.textMid,fontFamily:SANS,marginTop:2,lineHeight:1.35}}>🧱 {ex.cue}</div>}
+          {ex.id==="mpress"&&!last?.stop&&last?.reps?.length>=2&&last.reps.every(r=>Number(r)>=10)&&<div style={{fontSize:10,fontWeight:700,color:C.green,fontFamily:SANS,marginTop:2}}>10 clean reps on all sets last time → add 2.5 kg</div>}
           {ex.id==="wpu"&&!last?.stop&&last?.reps?.length>=2&&last.reps.every(r=>Number(r)>=5)&&<div style={{fontSize:10,fontWeight:700,color:C.green,fontFamily:SANS,marginTop:2}}>5 on both sets last time → add 2.5 kg</div>}
           {!last?.stop&&last?.note&&last.effort&&last.effort!=="strong"&&<div style={{fontSize:11,color:C.text,fontFamily:SANS,marginTop:3,padding:"3px 8px",borderRadius:6,background:(last.effort==="up"?C.green:last.effort==="down"?C.red:C.amber)+"14",borderLeft:`3px solid ${last.effort==="up"?C.green:last.effort==="down"?C.red:C.amber}`,lineHeight:1.35}}>💬 {last.note}</div>}
       </div>
@@ -1943,7 +1946,10 @@ function GymRound2({label,sublabel,accent,exList,logged,plannedOf,weights,reps,l
   </div>;
 }
 // Swap picker — reads/writes the shared exercise registry, AI-tags new entries
-const PICK_EXTRA={lsit:{name:"Floor L-sit",muscles:["abs","triceps"],unit:"BW"}};
+const PICK_EXTRA={lsit:{name:"Floor L-sit",muscles:["abs","triceps"],unit:"BW"},
+  mpress:{name:"Military Press",muscles:["shoulders","triceps"],unit:"kg"},
+  legpress:{name:"Leg Press",muscles:["quads","glutes"],unit:"kg"},
+  pushup:{name:"Press-ups",muscles:["chest","shoulders","triceps"],unit:"BW"}};
 function GymSwapPicker({exReg,profile,onPick,onClose,title}){
   const [q,setQ]=useState("");
   const [busy,setBusy]=useState(false);
@@ -1991,7 +1997,7 @@ function GymSwapPicker({exReg,profile,onPick,onClose,title}){
 
 // ─── JOINTS: post-round check-in asks about joints, not muscles ───
 const JOINT_NAMES={knee:"Knees",hip:"Hips",lowerback:"Lower back",ankle:"Ankles / Achilles",shoulder:"Shoulders",elbow:"Elbows",wrist:"Wrists"};
-const GYM_JOINTS={bss:["knee","hip"],cal:["ankle","knee"],rdl:["lowerback","hip"],bext:["lowerback","hip"],fp:["shoulder","elbow"],
+const GYM_JOINTS={mpress:["shoulder","elbow","lowerback"],bss:["knee","hip"],cal:["ankle","knee"],rdl:["lowerback","hip"],bext:["lowerback","hip"],fp:["shoulder","elbow"],
   wpu:["shoulder","elbow"],bwpu:["shoulder","elbow"],pladder:["shoulder","elbow"],lsit:["wrist","shoulder"],chins:["shoulder","elbow"],dips:["shoulder","elbow","wrist"],latr:["shoulder"],db:["lowerback"],
   pushup:["shoulder","elbow","wrist"],lp:["knee","hip"],legpress:["knee","hip"],lc:["knee"],rc:["wrist","elbow"],fw:["wrist","elbow"],cbc:["elbow","wrist"],
   tpd:["elbow"],cpd:["elbow"],ww:["wrist","shoulder"],ku:["wrist","shoulder"],gb:["hip"]};
@@ -2251,7 +2257,7 @@ function TodaysWorkout({pageDate,gym,setGym,mesoWeek,setMesoWeek,mesoCycle,setMe
       {slotState.r1.length>0&&<GymRound2 label="ROUND 1" sublabel="" exList={slotState.r1} logged={logged} plannedOf={plannedOf("r1")} weights={weights} reps={reps} lastW={lastW} exFeel={exFeel} exNotes={exNotes} noteHist={noteHist} exEffort={exEffort} onEffort={setEffort2} exStop={exStop} onStop={setStop2} lastOf={lastOf} onLog={logSet} onUnlog={unlogSet} onWeight={setW2} onReps={setR2} onFeel={setFeel2} onNote={setNote2} onSwap={id=>setSwapTarget({round:"r1",id})} onPass={()=>{}} onDone={()=>setCheckIn(musclesFor(slotState.r1))}/>}
       {slotState.r2.length>0&&<GymRound2 label="ROUND 2" sublabel="" accent="#e6a817" exList={slotState.r2} logged={logged} plannedOf={plannedOf("r2")} weights={weights} reps={reps} lastW={lastW} exFeel={exFeel} exNotes={exNotes} noteHist={noteHist} exEffort={exEffort} onEffort={setEffort2} exStop={exStop} onStop={setStop2} lastOf={lastOf} onLog={logSet} onUnlog={unlogSet} onWeight={setW2} onReps={setR2} onFeel={setFeel2} onNote={setNote2} onSwap={id=>setSwapTarget({round:"r2",id})} onPass={()=>{}} onDone={()=>setCheckIn(musclesFor(slotState.r2))}/>}
       {slotState.r3.length>0&&<GymRound2 label="ROUND 3" sublabel="" accent="#3b6b9d" exList={slotState.r3} logged={logged} plannedOf={plannedOf("r3")} weights={weights} reps={reps} lastW={lastW} exFeel={exFeel} exNotes={exNotes} noteHist={noteHist} exEffort={exEffort} onEffort={setEffort2} exStop={exStop} onStop={setStop2} lastOf={lastOf} onLog={logSet} onUnlog={unlogSet} onWeight={setW2} onReps={setR2} onFeel={setFeel2} onNote={setNote2} onSwap={id=>setSwapTarget({round:"r3",id})} onPass={()=>{}} onDone={()=>setCheckIn(musclesFor(slotState.r3))}/>}
-      {slotState.sk.length>0&&<GymRound2 label="FINISH" sublabel="dips · dead bugs" accent="#8855b8" exList={slotState.sk} logged={logged} plannedOf={plannedOf("sk")} weights={weights} reps={reps} lastW={lastW} exFeel={exFeel} exNotes={exNotes} noteHist={noteHist} exEffort={exEffort} onEffort={setEffort2} exStop={exStop} onStop={setStop2} lastOf={lastOf} onLog={logSet} onUnlog={unlogSet} onWeight={setW2} onReps={setR2} onFeel={setFeel2} onNote={setNote2} onSwap={id=>setSwapTarget({round:"sk",id})} onRemove={doRemove} onPass={()=>{}} onDone={()=>setCheckIn(musclesFor(slotState.sk))}/>}
+      {slotState.sk.length>0&&<GymRound2 label="FINISH" sublabel={slotState.sk.map(e=>e.name.replace(/\s*\(.*\)/,"").toLowerCase()).join(" · ")} accent="#8855b8" exList={slotState.sk} logged={logged} plannedOf={plannedOf("sk")} weights={weights} reps={reps} lastW={lastW} exFeel={exFeel} exNotes={exNotes} noteHist={noteHist} exEffort={exEffort} onEffort={setEffort2} exStop={exStop} onStop={setStop2} lastOf={lastOf} onLog={logSet} onUnlog={unlogSet} onWeight={setW2} onReps={setR2} onFeel={setFeel2} onNote={setNote2} onSwap={id=>setSwapTarget({round:"sk",id})} onRemove={doRemove} onPass={()=>{}} onDone={()=>setCheckIn(musclesFor(slotState.sk))}/>}
       <button onClick={()=>setSwapTarget({round:"add"})} style={{width:"100%",padding:"9px 0",borderRadius:10,border:`1px dashed ${C.border}`,background:"transparent",color:C.textMid,fontSize:12,fontWeight:700,fontFamily:SANS,cursor:"pointer",marginBottom:8}}>＋ Add exercise (today only)</button>
       {prog==="upper"&&slotState.sk.length===0&&<div style={{borderRadius:10,marginBottom:8,border:`1px dashed ${C.border}`,background:C.cardAlt,padding:"9px 12px"}}>
         <span style={{fontSize:11,fontWeight:700,color:"#8855b8",fontFamily:MONO,letterSpacing:1}}>FINISHER</span>
@@ -3465,7 +3471,7 @@ function RoutineList({slots}){
   return <div>{rows.map((ex,i)=>(
     <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderTop:i?`1px solid ${C.borderLight}`:"none"}}>
       <span style={{flex:1,fontSize:13,color:C.text,fontFamily:SANS}}>{ex.name}</span>
-      <span style={{fontSize:11,color:C.textMid,fontFamily:MONO}}>{ex.sets||2}×{ex.reps||10}</span>
+      <span style={{fontSize:11,color:C.textMid,fontFamily:MONO}}>{ex.sets||2}×{ex.repsLabel||ex.reps||10}</span>
       <span style={{fontSize:9,color:C.textDim,fontFamily:MONO,minWidth:64,textAlign:"right"}}>{(GYM_MUS[ex.id]||[]).map(m=>MUSCLE_NAMES[m]||m).join(", ")}</span>
     </div>))}
     {slots.finisher&&<div style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderTop:`1px solid ${C.borderLight}`}}>
@@ -3478,12 +3484,12 @@ function PlanView(){
   return <div>
     <PlanPanel title="Lift pattern" sub="Mon · Wed · Fri" accent={C.accent} defaultOpen={true}>
       <div style={{fontSize:13,color:C.text,fontFamily:SANS,lineHeight:1.7,paddingTop:8}}>
-        <b>Full Body</b> is the default on every lift day (Sept 2026 version). <b>Quick</b> covers
+        <b>Full Body</b> is the default on every lift day (Dec 2026 version: shoulder focus until Apr/May 2027 — Military Press first, laterals as the finisher). <b>Quick</b> covers
         time-crunched or recovery-limited days. <b>Old Upper</b> stays available as a manual pick.<br/>
         Order flexible — follow feel, not sequence. Progress by load &amp; reps · deload ≈60% load.
       </div>
     </PlanPanel>
-    <PlanPanel title="📋 Full Body routine" sub="15 sets · default" accent={C.accent} defaultOpen={true}>
+    <PlanPanel title="📋 Full Body routine" sub={`${["r0","r1","r2","r3","sk"].reduce((a,k)=>a+(FULLBODY[k]||[]).reduce((b,e)=>b+(e.sets||0),0),0)} sets · default`} accent={C.accent} defaultOpen={true}>
       <div style={{paddingTop:6}}><RoutineList slots={FULLBODY}/></div>
     </PlanPanel>
     <PlanPanel title="⚡ Quick routine" sub="~7 sets · time-saver">
