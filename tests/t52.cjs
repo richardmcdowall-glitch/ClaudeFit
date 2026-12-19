@@ -1,0 +1,23 @@
+const {chromium}=require('playwright');const fs=require('fs');const N=__dirname+'/node_modules/';
+const map={'react.production.min.js':N+'react/umd/react.production.min.js','react-dom.production.min.js':N+'react-dom/umd/react-dom.production.min.js','babel.min.js':N+'@babel/standalone/babel.min.js'};
+const big=fs.readFileSync(__dirname+'/bigdata.json','utf8');const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:360,height:780},hasTouch:true});const p=await ctx.newPage();
+await p.clock.setFixedTime(new Date('2026-12-12T07:30:00'));
+await ctx.route('https://cdnjs.cloudflare.com/**',r=>{const f=r.request().url().split('/').pop();r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(map[f])});});
+await ctx.route('https://app.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(__dirname+'/index-built.html')}));
+await ctx.route('https://api.anthropic.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({content:[{type:'text',text:'{"name":"Energi muesli, whey + water","por":"70 g Energi muesli · 1 scoop whey · water","cal":390,"p":33,"c":50,"f":7}'}]})}));
+await ctx.route(/fonts\.|github|gitlab|strava/,r=>r.abort());
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(big=>{if(localStorage.getItem('__s'))return;const B=JSON.parse(big);localStorage.setItem('__s','1');localStorage.setItem('rh-seen-ver','6.1.0');localStorage.setItem('rh-home-food-open-v1','1');
+ localStorage.setItem('rh-health-v3',JSON.stringify(B.health));localStorage.setItem('rh-z2-rides-v1',JSON.stringify(B.rides));localStorage.setItem('rh-skinfold-v1',JSON.stringify(B.sf));
+ localStorage.setItem('rh-profile-v1',JSON.stringify({apiKey:'sk-test'}));},big);
+const t0=Date.now();await p.goto('https://app.test/');await p.waitForFunction(()=>document.getElementById('root').textContent.length>100);console.log('load',Date.now()-t0);await p.waitForTimeout(1500);
+const t=async()=>await p.textContent('#root');
+// food lists
+await p.getByText('Bad food',{exact:true}).first().click();await p.waitForTimeout(300);
+await p.getByText('B. Chocolate bar').click();await p.waitForTimeout(400);
+const h=await p.evaluate(()=>JSON.parse(localStorage.getItem('rh-health-v3')).find(e=>e.date==='2026-12-12'));
+const m=(h.meals||[]).find(x=>/Chocolate/.test(x.name));
+ok(m&&m.slot===1&&m.time==='06:00','Logged at 07:30 into meal 1 → time 06:00 (got '+(m&&m.time)+', slot '+(m&&m.slot)+')');
+const link=await p.locator('a[href*="github.com/richardmcdowall-glitch/claudefit"]').count();ok(link>=1,'README link points to GitHub ('+link+')');
+ok(errs.length===0,'No errors '+errs.join('|'));await b.close();})();

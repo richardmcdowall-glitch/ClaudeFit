@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "6.0.0";
+const VER = "6.1.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -657,7 +657,10 @@ const calBandColor=b=>b==="ok"?C.green:b==="under"?C.blue:b==="over"?C.red:C.tex
 // ─── MEAL PLAN (v5.0) — 5 meals a day: plan ahead, tick when eaten, compare ──
 // Storage: K.mealPlan = {days:{"YYYY-MM-DD":{slots:{1:{name,cal,p,c,f}},ok:{1:true},target?}}, add?:{activity:kcal}}
 // Logged meals carry m.slot (1–5). Target = profile mid-range + planned activity add-ons (AERO_PLAN).
-const MEAL_SLOTS=[{n:1,l:"Breakfast",t:"07:30"},{n:2,l:"Lunch",t:"12:00"},{n:3,l:"Snack",t:"15:30"},{n:4,l:"Dinner",t:"18:30"},{n:5,l:"Evening",t:"21:00"}];
+const MEAL_SLOTS=[{n:1,l:"Breakfast",t:"06:00"},{n:2,l:"Lunch",t:"11:00"},{n:3,l:"Snack",t:"14:30"},{n:4,l:"Dinner",t:"17:30"},{n:5,l:"Evening",t:"20:00"}];
+// v6.1: a logged meal takes its meal number's set time (editable afterwards).
+const slotTime=n=>(MEAL_SLOTS[(n||1)-1]||MEAL_SLOTS[0]).t;
+const MERGE_MS=120000;
 const MP_ADD_DEF={"Lift":250,"Dog run":150,"Ride 1hr":450,"Ride 2hr":900,"Swim":300,"FTP test":400,"Full recovery":0};
 // ─── WEEK PLAN (v5.11) ────────────────────────────────────────────────────
 // rh-week-v1 = {weeks:{"<Monday>":{d:{0..6:{full:"am"|"pm",…,rest:true}}, notes:{0..6:"text"}, focus:"text"}}}
@@ -681,7 +684,7 @@ function wkDay(ds){const w=wkWeek(wkMonday(ds));return w?(w.d||{})[wkIdx(ds)]||{
 function wkActs(day){const out=[];["am","pm"].forEach(t=>WK_COLS.forEach(c=>{if(!c.toggle&&day[c.k]===t)out.push({t,c});}));return out;}
 function wkSummary(day){if(!day)return "";const a=wkActs(day).map(x=>`${x.t.toUpperCase()} ${x.c.l}`);if(day.rest)a.push("Rest");return a.join(" · ")||"—";}
 const MP_WIN=10;
-const slotForHour=h=>h<10?1:h<14?2:h<17?3:h<21?4:5;
+const slotForHour=h=>h<9?1:h<13?2:h<16?3:h<20?4:5;
 let _mp=null;const _mpL=new Set();
 function mpSet(v){_mp=v;_mpL.forEach(f=>f(v));save(K.mealPlan,v);}
 // v5.6: default day — used on any day (from the day this version first ran) that has no plan of its own.
@@ -1100,7 +1103,7 @@ function ManualMacroLine({today,health,saveH,slot}){
   const add=()=>{
     if(!kcal&&!p&&!cb&&!f)return;
     const now=new Date();
-    const meal={name:"Manual entry",time:`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,
+    const meal={name:"Manual entry",time:slot?slotTime(slot):`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,
       calories:Math.round(Number(kcal)||0),protein_g:Math.round(Number(p)||0),fat_g:Math.round(Number(f)||0),carbs_g:Math.round(Number(cb)||0),description:"manually registered",...(slot?{slot}:{})};
     const ex=health.find(e=>e.date===today)||{date:today,weight:"",mood:"3",readiness:"3",notes:""};
     const meals=[...(ex.meals||[]),meal];
@@ -1210,7 +1213,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
     onPointerUp:()=>clearTimeout(lpT.current),onPointerLeave:()=>clearTimeout(lpT.current),onContextMenu:e=>e.preventDefault()});
   const tap=fn=>()=>{if(lpFired.current){lpFired.current=false;return;}fn();};
   const slotEaten=meals.filter(m=>m.slot===curSlot).reduce((a,m)=>a+(m.calories||0),0);
-  const setMealSlot=(idx,n)=>recomputeAndSave(meals.map((m,i)=>i===idx?{...m,slot:n}:m));
+  const setMealSlot=(idx,n)=>recomputeAndSave(meals.map((m,i)=>i===idx?{...m,slot:n,time:slotTime(n)}:m));
 
   const recomputeAndSave=(updatedMeals)=>{
     setSs("saving");
@@ -1255,7 +1258,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
       const _m=raw.match(/\{[\s\S]*\}/);if(!_m){setAiErr("Couldn't read the reply — try again or add a few words.");return;}const parsed=JSON.parse(_m[0]);
       const now=new Date();
       const meal={name:parsed.name||"Meal",
-        time:`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,
+        time:slotTime(curSlot),
         calories:Math.round(parsed.calories||0),protein_g:Math.round(parsed.protein_g||0),
         fat_g:Math.round(parsed.fat_g||0),carbs_g:Math.round(parsed.carbs_g||0),
         description:parsed.description||aiText.trim(),slot:curSlot};
@@ -1338,15 +1341,12 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
     const now=new Date();
     const hh=String(now.getHours()).padStart(2,"0");
     const mm=String(now.getMinutes()).padStart(2,"0");
-    const nowTime=`${hh}:${mm}`;
-    const nowSecs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
-    // Try to merge with last meal if within 2 minutes
+    const nowTime=slotTime(curSlot);
+    // Try to merge with last meal if added within 2 minutes to the same meal number
     if(meals.length){
       const last=meals[meals.length-1];
-      if(last._pickerMeal&&last.time){
-        const [lh,lm]=last.time.split(":").map(Number);
-        const lastSecs=lh*3600+lm*60;
-        if(Math.abs(nowSecs-lastSecs)<=120){
+      if(last._pickerMeal&&last._ts&&last.slot===curSlot){
+        if(Date.now()-last._ts<=MERGE_MS){
           const merged={
             ...last,
             name:[last.name,item.name].filter(Boolean).join(" + "),
@@ -1355,7 +1355,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
             fat_g:Math.round(((last.fat_g||0)+item.f)*10)/10,
             carbs_g:Math.round(((last.carbs_g||0)+item.c)*10)/10,
             description:[last.description,`${item.grams}g ${item.name}`].filter(Boolean).join(", "),
-            _pickerMeal:true,
+            _pickerMeal:true,_ts:Date.now(),
           };
           setActiveDrop(null);
           recomputeAndSave(meals.map((m,i)=>i===meals.length-1?merged:m));
@@ -1372,7 +1372,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
       fat_g:Math.round(item.f*10)/10,
       carbs_g:Math.round(item.c*10)/10,
       description:`${item.grams}g ${item.name}`,
-      _pickerMeal:true,
+      _pickerMeal:true,_ts:Date.now(),
       slot:curSlot,
     };
     setActiveDrop(null);
@@ -1383,16 +1383,13 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
     const now=new Date();
     const hh=String(now.getHours()).padStart(2,"0");
     const mm=String(now.getMinutes()).padStart(2,"0");
-    const nowTime=`${hh}:${mm}`;
+    const nowTime=slotTime(curSlot);
     const groupable=qm.id==="protein"||qm.id==="carb"||qm.id==="fat";
 
     if(groupable&&meals.length){
       const last=meals[meals.length-1];
-      if(last._portions&&last.time){
-        const [lh,lm]=last.time.split(":").map(Number);
-        const lastSecs=lh*3600+lm*60;
-        const nowSecs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
-        if(Math.abs(nowSecs-lastSecs)<=120){
+      if(last._portions&&last._ts&&last.slot===curSlot){
+        if(Date.now()-last._ts<=MERGE_MS){
           const portions={...last._portions};
           portions[qm.id]=(portions[qm.id]||0)+1;
           const m=macrosFromPortions(portions);
@@ -1404,7 +1401,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
             protein_g:Math.round(m.p*10)/10,
             fat_g:Math.round(m.f*10)/10,
             carbs_g:Math.round(m.c*10)/10,
-            description:buildPCFDesc(portions),
+            description:buildPCFDesc(portions),_ts:Date.now(),
           };
           const updated=meals.map((mm,i)=>i===meals.length-1?merged:mm);
           recomputeAndSave(updated);
@@ -1425,7 +1422,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
         fat_g:Math.round(m.f*10)/10,
         carbs_g:Math.round(m.c*10)/10,
         description:buildPCFDesc(portions),
-        _portions:portions,
+        _portions:portions,_ts:Date.now(),
         slot:curSlot,
       };
       recomputeAndSave([...meals,meal]);
@@ -1492,7 +1489,7 @@ function QuickFood({pageDate,health,saveH,profile,gym,idMap,exReg,onGoToDate,cus
           const list=[qb("bad"),"PLANNED",qb("protein_plate"),qb("training_meal"),qb("slow_meal")].filter(Boolean);
           return list.map(qm=>{
           if(qm==="PLANNED"){const pl=slotPlan;const sl=MEAL_SLOTS[curSlot-1];
-            return <button key="planned" disabled={!pl} {...(pl?lp(pl.name,pl.cal):{})} onClick={tap(()=>{if(!pl)return;const n=new Date();const tm=today===todayStr()?`${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`:sl.t;
+            return <button key="planned" disabled={!pl} {...(pl?lp(pl.name,pl.cal):{})} onClick={tap(()=>{if(!pl)return;const tm=sl.t;
                 const a=mealAdj((slotAim||0)-(pl.cal||0),pl.name)||{kcal:0,p:0,c:0,f:0};
                 recomputeAndSave([...meals,{name:(pl.name||`Meal ${curSlot}`)+(a.txt?` (${a.txt})`:""),time:tm,calories:(pl.cal||0)+a.kcal,protein_g:Math.round((pl.p||0)+a.p),carbs_g:Math.round((pl.c||0)+a.c),fat_g:Math.round((pl.f||0)+a.f),description:a.txt?`as planned, ${a.txt}`:"as planned",slot:curSlot,_fromPlan:true}]);})}
               style={{gridColumn:"span 2",background:pl?C.yellowDim:C.cardAlt,border:`1px solid ${pl?C.accent:C.border}`,borderRadius:8,padding:"8px 8px",cursor:pl?"pointer":"default",opacity:pl?1:0.55,
@@ -2410,7 +2407,7 @@ function Home({health,saveH,plan,plans,gym,setGym,ftp,idMap,exReg,setExReg,z2Tar
       {todayHasBoth&&<span onClick={()=>setForceExp(false)} style={{position:"absolute",top:10,right:14,fontSize:14,color:"rgba(255,255,255,0.5)",cursor:"pointer"}}>▴</span>}
         <div style={{fontSize:10,letterSpacing:1.5,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",marginBottom:4,fontFamily:SANS}}>{new Date(pageDate+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</div>
         <div style={{fontSize:22,fontWeight:700,color:isTT?C.yellow:"#fff",marginBottom:4,fontFamily:SANS}}>{isTT?"Welcome time traveller!":`Good morning${profile?.name?`, ${profile.name}`:""}`}</div>
-        {!profile?.name?<div style={{fontSize:12,color:"rgba(255,255,255,0.7)",marginBottom:14,fontFamily:SANS}}>👋 New here? Tap ⚙️ → Profile to set up, or read the <a href="README.html" target="_blank" rel="noopener" style={{color:C.yellow}}>README</a>.</div>:<div style={{fontSize:12,color:"rgba(255,255,255,0.5)",marginBottom:14,fontFamily:SANS}}>{isTT?`Check-in for ${new Date(pageDate+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})} — saves to that day`:"Morning Check-in"}</div>}
+        {!profile?.name?<div style={{fontSize:12,color:"rgba(255,255,255,0.7)",marginBottom:14,fontFamily:SANS}}>👋 New here? Tap ⚙️ → Profile to set up, or read the <a href="https://github.com/richardmcdowall-glitch/claudefit#readme" target="_blank" rel="noopener" style={{color:C.yellow}}>README</a>.</div>:<div style={{fontSize:12,color:"rgba(255,255,255,0.5)",marginBottom:14,fontFamily:SANS}}>{isTT?`Check-in for ${new Date(pageDate+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})} — saves to that day`:"Morning Check-in"}</div>}
         {(()=>{const ci={background:"rgba(255,255,255,0.1)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:8,padding:"10px 6px",color:"#fff",fontSize:14,fontWeight:700,fontFamily:MONO,outline:"none",textAlign:"center",boxSizing:"border-box",width:"100%",minWidth:0};return <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
           <input type="number" step="0.1" value={wt} onChange={e=>setWt(e.target.value)} placeholder={lw||"85.3"} onKeyDown={e=>e.key==="Enter"&&doSave()} style={ci}/>
           <input type="number" value={restHR} onChange={e=>setRestHR(e.target.value)} placeholder="❤️ rHR" onKeyDown={e=>e.key==="Enter"&&doSave()} style={ci}/>
@@ -4213,7 +4210,7 @@ function Settings({plans,setPlans,gym,health,ftp,setFtp,z2Target,setZ2Target,exR
       <button onClick={saveProfile} style={sty.btn(C.green,true)}>Save</button>
       {profile?.name&&<div style={{fontSize:12,color:C.textMid,fontFamily:MONO,marginTop:8}}>Current: {profile.name}, target {profile.weightTarget}kg, cal {profile.calFloor}-{profile.calCeil}, W/kg {profile.wpk1}/{profile.wpk2}</div>}
       <div style={{borderTop:`1px solid ${C.border}`,marginTop:16,paddingTop:12}}>
-        <a href="README.html" target="_blank" rel="noopener" style={{fontSize:12,color:C.blue,fontFamily:SANS,textDecoration:"none",fontWeight:600}}>📖 README & Release Notes</a>
+        <a href="https://github.com/richardmcdowall-glitch/claudefit#readme" target="_blank" rel="noopener" style={{fontSize:12,color:C.blue,fontFamily:SANS,textDecoration:"none",fontWeight:600}}>📖 README & Release Notes</a>
       </div>
       <div style={{borderTop:`1px solid ${C.border}`,marginTop:16,paddingTop:12}}>
         <div style={{fontSize:11,color:C.textDim,fontFamily:SANS,marginBottom:8}}>Remove all saved data and start fresh. This cannot be undone.</div>
@@ -4444,7 +4441,7 @@ function App() {
         <div style={{fontSize:18,fontWeight:700,color:C.text,fontFamily:SANS,marginBottom:8}}>Welcome to ClaudeFit v{VER}</div>
         <div style={{fontSize:13,color:C.textMid,fontFamily:SANS,lineHeight:1.6,marginBottom:12}}>Start in <b>Settings → Profile</b> to set your name, targets, and API key. Check the README for a full walkthrough.</div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <a href="README.html" target="_blank" rel="noopener" style={{padding:"6px 14px",borderRadius:8,background:C.accent,color:C.dark,fontWeight:600,fontSize:11,textDecoration:"none",fontFamily:SANS}}>📖 README</a>
+          <a href="https://github.com/richardmcdowall-glitch/claudefit#readme" target="_blank" rel="noopener" style={{padding:"6px 14px",borderRadius:8,background:C.accent,color:C.dark,fontWeight:600,fontSize:11,textDecoration:"none",fontFamily:SANS}}>📖 README</a>
           <button onClick={()=>{setShowWelcome(false);setScreen("settings");}} style={sty.btn(C.green,true)}>⚙️ Go to Profile</button>
           <button onClick={()=>setShowWelcome(false)} style={sty.btn(C.surface,true)}>Dismiss</button>
         </div></div></div>}
