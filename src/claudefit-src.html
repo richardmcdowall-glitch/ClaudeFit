@@ -39,7 +39,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const PD = {weightTarget:79,calFloor:1800,calCeil:2000,wpk1:2.5,wpk2:3.0,ewcUrl:"https://claude.ai/public/artifacts/05d19a7d-2a09-4f08-9c35-fd7c7e4ae96b",z2Url:"https://richardmcdowall-glitch.github.io/Zone2/"};
-const VER = "6.1.0";
+const VER = "6.2.0";
 
 const moodEmoji = v => ["😞","😕","😐","🙂","😄"][Math.round(v)-1] || "";
 const readyEmoji = v => ["🪫","😴","⚡","🔥","💥"][Math.round(v)-1] || "";
@@ -2550,7 +2550,48 @@ const MS_OPTS=[
   {k:"mine",e:"📋",l:"My routine"},
   {k:"vitamin",e:"💊",l:"GMB Vitamin",min:20,sessions:50,d:"One movement per session, building towards cartwheels and handstands. Low sweat, so fine after your shower."},
   {k:"elements",e:"🐻",l:"GMB Elements",min:45,d:"Fundamental movement patterns on all fours. For mornings with a longer slot."},
+  {k:"kicks",e:"🦵",l:"Higher Kicks",min:20,d:"GMAU 30 Days to Higher Kicks: stretches plus kick strength. One day at a time."},
 ];
+// v6.2: GMAU "30 Days to Higher Kicks" (Adam Gerrald). One day shown at a time; day N = earlier days done + 1.
+// Stretches in seconds (each side / each position), kicks in reps each leg. Rest days 4, 8 … 28.
+const KICK_LINKS={video:"https://www.youtube.com/results?search_query=30+Days+To+Higher+Kicks+Full+Stretching+and+Exercise+Routine+Global+Martial+Arts+University",
+  page:"https://globalmartialarts.university/2021/02/04/30-days-to-higher-kicks/",
+  pdf:"https://globalmartialarts.university/wp-content/uploads/2021/02/30-Days-to-Higher-Kicks-FREE-Download-Compressed.pdf"};
+const KS=(n,d)=>({n,d});
+const SP="Splits (front, left, right)",SSP="Seated splits (front, left, right)",WSSP="Seated splits, legs scooted wider (front, left, right)",SQSP="Squatting splits (front, left, right)",HUR="Hurdler's stretch (front, centre, rear)",DRS="Dresser stretches (up, side, down)";
+const KICK_DAYS=[null,
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Squatting hamstring stretch","20 s"),KS(SP,"20 s"),KS("Front stretch kicks","15 each leg"),KS("Side stretch kicks","15 each leg"),KS("Front leg holds","3 × 15 s"),KS("Side leg holds","3 × 15 s")],
+ [KS("Seated quad stretch","20 s"),KS(HUR,"20 s"),KS(SQSP,"20 s"),KS(SP,"20 s"),KS("Front stretch kicks","15 each leg"),KS("Side stretch kicks","15 each leg"),KS("Slow front kick","3 × 10 · 3 s out, 3 s back"),KS("Slow side kick","3 × 10 · 3 s out, 3 s back")],
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS(SSP,"30 s"),KS(WSSP,"30 s"),KS("Front stretch kicks","15 each leg"),KS("Side stretch kicks","15 each leg"),KS("Front leg circles","3 × 10"),KS("Side leg circles","3 × 10")],
+ "rest",
+ [KS("Hip twists","20 s"),KS("Belt-assisted hamstring stretch","20 s"),KS(SSP,"20 s"),KS("Axe kick","15 each leg"),KS("High roundhouse kick","15 each leg"),KS("Front figure 8s","3 × 10"),KS("Side figure 8s","3 × 10"),KS(SP,"20 s")],
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS(SP,"20 s"),KS("Hip twists","20 s"),KS("12-inch front lifts","3 × 10"),KS("12-inch side lifts","3 × 10"),KS("Front stretch kicks","15 each leg"),KS("Side stretch kicks","15 each leg")],
+ [KS("Seated hamstring stretch","20 s"),KS("Leg hug glute stretch","20 s"),KS(HUR,"20 s"),KS("Slow front kicks","3 × 10"),KS("Slow side kicks","3 × 10"),KS(SP,"20 s"),KS("Hip twists","20 s"),KS("Outside crescent stretch kicks","15 each leg")],
+ "rest",
+ [KS(DRS,"20 s"),KS("Standing quad stretch","20 s"),KS("Axe kick","20 each leg"),KS("High roundhouse kick","20 each leg"),KS("Front leg circles","15, 15, 10"),KS("Side leg circles","15, 15, 10")],
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Squatting hamstring stretch","20 s"),KS(SQSP,"20 s"),KS(SP,"20 s"),KS("Front stretch kicks","30 each leg"),KS("Side stretch kicks","30 each leg"),KS(SP,"20 s")],
+ [KS("Hip twists","20 s"),KS(SSP,"30 s"),KS(WSSP,"30 s"),KS("Front stretch kicks","10 each leg"),KS("Side stretch kicks","10 each leg"),KS("Front leg lifts","3 sets to exhaustion"),KS("Side leg lifts","3 sets to exhaustion")],
+ "rest",
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS(SP,"30 s"),KS("Hip twists","20 s"),KS("High roundhouse kicks","20 each leg"),KS("Axe kick","20 each leg"),KS("Front figure 8s","3 × 10"),KS("Side figure 8s","3 × 10")],
+ [KS(SQSP,"20 s"),KS("Squatting hamstring stretch","20 s"),KS(SP,"30 s"),KS(SSP,"30 s"),KS(WSSP,"30 s"),KS("Butterfly stretch","30 s"),KS("Leg hug glute stretch","20 s"),KS("Front stretch kicks","20 each leg"),KS("Side stretch kicks","20 each leg")],
+ [KS("Standing quad stretch","20 s"),KS("Standing hamstring stretch","20 s"),KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS(SP,"30 s"),KS("Hip twists","20 s"),KS("12-inch front lifts","3 sets to exhaustion"),KS("12-inch side lifts","3 sets to exhaustion")],
+ "rest",
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Seated hamstring stretch","30 s"),KS(SSP,"20 s"),KS("Front stretch kicks","15 each leg"),KS("Side stretch kicks","15 each leg"),KS("Slow front kicks","3 × 10 · 5 s out, 5 s back"),KS("Slow side kicks","3 × 10 · 5 s out, 5 s back")],
+ [KS("Squatting hamstring stretch","20 s"),KS("Seated quad stretch","20 s"),KS(HUR,"30 s"),KS(SP,"30 s"),KS("Butterfly stretch","20 s"),KS(SSP,"30 s"),KS(WSSP,"30 s"),KS("Hip twists","20 s"),KS("Axe kick","20 each leg"),KS("High roundhouse kick","20 each leg")],
+ [KS(DRS,"20 s"),KS("Outside crescent stretch kicks","15 each leg"),KS("Slow front kicks","3 × 10 · 5 s out, 5 s back"),KS("Slow side kicks","3 × 10 · 5 s out, 5 s back"),KS("Front leg raises","3 sets to exhaustion"),KS("Side leg raises","3 sets to exhaustion")],
+ "rest",
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Standing hamstring stretch","20 s"),KS(SQSP,"20 s"),KS(SP,"30 s"),KS("Front stretch kicks","20 each leg"),KS("Side stretch kicks","20 each leg"),KS("12-inch front lifts","20, 15, 10"),KS("12-inch side lifts","20, 15, 10")],
+ [KS("Single-leg seated hamstring stretch","20 s"),KS("Leg hug glute stretch","20 s"),KS("Seated quad stretch","20 s"),KS(HUR,"30 s"),KS(SP,"30 s"),KS("High roundhouse kick","30 each leg"),KS("High side kick","30 each leg"),KS(SSP,"30 s")],
+ [KS("Standing hamstring stretch","20 s"),KS("Standing quad stretch","20 s"),KS(SQSP,"20 s"),KS("Outside crescent stretch kick","15 each leg"),KS("Slow front kick","3 × 10 · 5 s out, 5 s back"),KS("Slow roundhouse kick","3 × 10 · 5 s out, 5 s back"),KS("Slow side kick","3 × 10 · 5 s out, 5 s back"),KS("Front leg lifts","3 sets to exhaustion"),KS("Side leg lifts","3 sets to exhaustion")],
+ "rest",
+ [KS(DRS,"30 s"),KS("Standing quad stretch","20 s"),KS("Axe kick","20 each leg"),KS("High roundhouse kick","20 each leg"),KS("Front leg circles","20, 15, 10"),KS("Side leg circles","20, 15, 10")],
+ [KS(SQSP,"20 s"),KS("Squatting hamstring stretch","20 s"),KS(SP,"30 s"),KS(SSP,"30 s"),KS(WSSP,"30 s"),KS("Butterfly stretch","20 s"),KS("Leg hug glute stretch","20 s"),KS("Front stretch kicks","30 each leg"),KS("Side stretch kicks","30 each leg")],
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Seated hamstring stretch","20 s"),KS(SP,"30 s"),KS("Hip twists","20 s"),KS("Axe kick","20 each leg"),KS("High side kick","20 each leg"),KS("12-inch front lifts","4 sets to exhaustion"),KS("12-inch side lifts","4 sets to exhaustion")],
+ "rest",
+ [KS(DRS,"30 s"),KS("Standing quad stretch","20 s"),KS(SSP,"30 s"),KS("Butterfly stretch","20 s"),KS("Front stretch kicks","20 each leg"),KS("Side stretch kicks","20 each leg"),KS("Front figure 8s","3 × 15"),KS("Side figure 8s","3 × 15")],
+ [KS("Socket stretch","20 s"),KS("Lunging hip stretch","20 s"),KS("Squatting hamstring stretch","20 s"),KS(SP,"30 s"),KS("High roundhouse kick","40 each leg"),KS("High side kick","40 each leg"),KS(SSP,"30 s"),KS("Butterfly stretch","30 s")],
+];
+
 function DailyProtocol({pageDate,gym,health,profile}){
   const [open,setOpen]=useState(false); // always starts folded (v5.2.1)
   const toggle=()=>setOpen(o=>!o);
@@ -2567,7 +2608,7 @@ function DailyProtocol({pageDate,gym,health,profile}){
       :{chip:"Core only",main:DP_CORE,add:[],min:15,note:"Slow-loading was yesterday — tendons need a day between."};
   const day=store[pageDate]||{};
   const done=new Set(day.t||[]);
-  const wdv=wkDay(pageDate);const mode=day.mode||(wdv&&wdv.vit?"vitamin":store._last||"mine");
+  const wdv=wkDay(pageDate);const mode=day.mode||(store._last==="kicks"?"kicks":wdv&&wdv.vit?"vitamin":store._last||"mine");
   const opt=MS_OPTS.find(o=>o.k===mode)||MS_OPTS[0];
   const save=(next)=>{setStore(next);try{localStorage.setItem(DP_KEY,JSON.stringify(next));}catch{}};
   const setDayS=v=>save({...store,[pageDate]:{...day,...v}});
@@ -2588,6 +2629,9 @@ function DailyProtocol({pageDate,gym,health,profile}){
   // Vitamin session number = earlier Vitamin days ticked done + 1
   const vitPrev=Object.entries(store).filter(([d,v])=>d!=="_last"&&d<pageDate&&v&&v.done==="vitamin"&&!v.rep).length;
   const vitN=day.rep?Math.max(1,vitPrev):vitPrev+1;
+  const kickPrev=Object.entries(store).filter(([d,v])=>d!=="_last"&&d<pageDate&&v&&v.done==="kicks"&&!v.rep).length;
+  const kickN=day.rep?Math.max(1,kickPrev):kickPrev+1;const kickDay=KICK_DAYS[kickN];const kd=new Set(day.k||[]);
+  const tickK=i=>{const n=new Set(kd);n.has(i)?n.delete(i):n.add(i);setDayS({k:[...n]});};
   const total=p.main.length+p.add.length;
   const row=(k,idx,add)=>{const e0=DP_EX[k];const e=k==="pulldip"?{...e0,n:`Slow ${dpPullToday(pageDate)?"pull-up":"dip"} · 1 set`,c:e0.c+(dpPullToday(pageDate)?" Today: pull-ups (dips next time).":" Today: dips (pull-ups next time).")}:e0;const on=done.has(idx);
     return <div key={k} style={{display:"flex",gap:10,alignItems:"flex-start",padding:"10px 12px",borderRadius:10,marginBottom:6,background:C.cardAlt,borderLeft:`4px solid ${add?C.amber:C.green}`,opacity:on?0.55:1}}>
@@ -2601,13 +2645,13 @@ function DailyProtocol({pageDate,gym,health,profile}){
   // v5.21.1: when everything is done the folded card shrinks to one green line
   const allDone=(mode==="mine"?done.size===total:gmbDone)&&bd.size===BAR_LIFTS.length&&(!isSat||sfDone);
   if(allDone&&!open)return <div onClick={toggle} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"8px 14px",marginTop:4,marginBottom:10,borderRadius:12,background:C.green+"18",border:`1px solid ${C.green}55`,cursor:"pointer"}}>
-    <span style={{fontSize:12,fontWeight:700,color:C.text,fontFamily:SANS}}>☀️ Morning ✓ <span style={{fontWeight:400,color:C.textMid}}>· {mode==="mine"?"My routine":`${opt.l}${mode==="vitamin"?` ${vitN}`:""}`} · 🏋️ {BAR_LIFTS.length}/{BAR_LIFTS.length}{isSat?" · 📏":""}{xs.length?` · +${xs.length}`:""}</span></span>
+    <span style={{fontSize:12,fontWeight:700,color:C.text,fontFamily:SANS}}>☀️ Morning ✓ <span style={{fontWeight:400,color:C.textMid}}>· {mode==="mine"?"My routine":`${opt.l}${mode==="vitamin"?` ${vitN}`:mode==="kicks"?` day ${Math.min(kickN,30)}`:""}`} · 🏋️ {BAR_LIFTS.length}/{BAR_LIFTS.length}{isSat?" · 📏":""}{xs.length?` · +${xs.length}`:""}</span></span>
     <span style={{fontSize:11,color:C.textDim}}>▸</span></div>;
   return <div style={{...sty.card,marginTop:4,marginBottom:14}}>
     <div onClick={toggle} style={{display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer"}}>
       <div style={{display:"flex",gap:8,alignItems:"baseline",flexWrap:"wrap"}}>
         <span style={{fontSize:13,fontWeight:700,color:C.text,fontFamily:SANS}}>☀️ Morning session</span>
-        <span style={{fontSize:11,color:C.textMid,fontFamily:SANS}}>{mode==="mine"?p.chip:`${opt.e} ${opt.l}${mode==="vitamin"?` · session ${vitN}${day.rep?" (repeat)":""}`:""}`}</span>
+        <span style={{fontSize:11,color:C.textMid,fontFamily:SANS}}>{mode==="mine"?p.chip:`${opt.e} ${opt.l}${mode==="vitamin"?` · session ${vitN}${day.rep?" (repeat)":""}`:mode==="kicks"?(kickN>30?" · complete":` · day ${kickN}${day.rep?" (repeat)":""}`):""}`}</span>
         <span style={{fontSize:10,fontWeight:700,fontFamily:MONO,color:bd.size===BAR_LIFTS.length?C.green:C.textDim}}>🏋️{bd.size}/{BAR_LIFTS.length}</span>
         {isSat&&<span style={{fontSize:10,fontWeight:700,fontFamily:MONO,color:sfDone?C.green:C.amber}}>📏{sfDone?"✓":" due"}</span>}
         {xs.length>0&&<span style={{fontSize:10,fontWeight:700,fontFamily:MONO,color:C.blue}}>+{xs.length}</span>}
@@ -2620,7 +2664,27 @@ function DailyProtocol({pageDate,gym,health,profile}){
       <div style={{display:"flex",gap:6,marginBottom:10}}>{MS_OPTS.map(o=>{const on=o.k===mode;
         return <button key={o.k} title={o.l} onClick={()=>pick(o.k)} style={{flex:1,padding:"8px 4px",borderRadius:8,cursor:"pointer",border:`1px solid ${on?C.accent:C.border}`,background:on?C.accent:"transparent",fontFamily:SANS,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
           <span style={{fontSize:18,lineHeight:1}}>{o.e}</span><span style={{fontSize:10,fontWeight:700,color:C.text}}>{o.l}</span></button>;})}</div>
-      {mode!=="mine"&&<div>
+      {mode==="kicks"&&<div>
+        {kickN>30?<div style={{fontSize:13,color:C.text,fontFamily:SANS,lineHeight:1.5,marginBottom:10}}>🎉 All 30 days done. Pick another session above, or tap a done day's undo to repeat.</div>:<>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8}}>
+          <span style={{fontSize:15,fontWeight:800,color:C.text,fontFamily:SANS}}>Day {kickN} <span style={{fontSize:11,fontWeight:400,color:C.textDim}}>of 30</span></span>
+          {kickDay!=="rest"&&<span style={{fontSize:11,fontWeight:700,fontFamily:MONO,color:kd.size===kickDay.length?C.green:C.textDim}}>{kd.size}/{kickDay.length}</span>}
+        </div>
+        {kickDay==="rest"?<div style={{fontSize:13,color:C.textMid,fontFamily:SANS,lineHeight:1.5,padding:"10px 12px",borderRadius:10,background:C.cardAlt,marginBottom:10}}>😴 Rest day. Nothing to do — tap Done so tomorrow moves on to day {kickN+1}.</div>
+        :kickDay.map((e,i)=>{const on=kd.has(i);return <div key={i} onClick={()=>tickK(i)} style={{display:"flex",gap:10,alignItems:"center",padding:"9px 12px",borderRadius:10,marginBottom:5,background:C.cardAlt,borderLeft:`4px solid ${C.blue}`,opacity:on?0.55:1,cursor:"pointer"}}>
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:700,color:C.text,fontFamily:SANS,textDecoration:on?"line-through":"none"}}>{e.n}</div>
+            <div style={{fontSize:11,fontWeight:700,color:C.textMid,fontFamily:MONO,marginTop:1}}>{e.d}</div></div>
+          <span style={{width:26,height:26,flexShrink:0,borderRadius:"50%",border:on?"none":`2px solid ${C.border}`,background:on?C.green:"transparent",color:"#fff",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center"}}>{on?"✓":""}</span></div>;})}
+        <button onClick={()=>setDayS({done:gmbDone?false:"kicks"})} style={{width:"100%",marginTop:4,padding:"12px",borderRadius:10,border:"none",cursor:"pointer",fontSize:14,fontWeight:700,fontFamily:SANS,background:gmbDone?C.green:C.accent,color:gmbDone?"#fff":C.dark}}>{gmbDone?"✓ Done today — tap to undo":`Done day ${kickN}`}</button>
+        {kickPrev>0&&<div onClick={()=>setDayS({rep:!day.rep})} style={{marginTop:8,fontSize:12,fontWeight:700,fontFamily:SANS,color:day.rep?C.green:C.textMid,cursor:"pointer"}}>{day.rep?"✓":"○"} Repeat day {kickPrev} today (counter stays put)</div>}
+        </>}
+        <div style={{fontSize:10,color:C.textDim,fontFamily:SANS,marginTop:8,lineHeight:1.5}}>Stretches: hold each side / position. Kicks: reps each leg. Stay within what feels safe. Pictures of every stretch are in the guide (pages 2–11).</div>
+        <div style={{display:"flex",gap:12,marginTop:6,flexWrap:"wrap"}}>
+          <a href={KICK_LINKS.video} target="_blank" rel="noopener" style={{fontSize:12,fontWeight:700,color:C.blue,fontFamily:SANS,textDecoration:"none"}}>▶️ Video</a>
+          <a href={KICK_LINKS.pdf} target="_blank" rel="noopener" style={{fontSize:12,fontWeight:700,color:C.blue,fontFamily:SANS,textDecoration:"none"}}>📄 PDF guide</a>
+          <a href={KICK_LINKS.page} target="_blank" rel="noopener" style={{fontSize:12,fontWeight:700,color:C.blue,fontFamily:SANS,textDecoration:"none"}}>🌐 GMAU page</a></div>
+      </div>}
+      {mode!=="mine"&&mode!=="kicks"&&<div>
         <div style={{fontSize:12,color:C.textMid,fontFamily:SANS,lineHeight:1.5,marginBottom:10}}>About {opt.min} min. {opt.d}{mode==="vitamin"?<> <b style={{color:C.text}}>Session {vitN} of ~{opt.sessions}.</b></>:null}</div>
         <button onClick={()=>setDayS({done:gmbDone?false:mode})} style={{width:"100%",padding:"12px",borderRadius:10,border:"none",cursor:"pointer",fontSize:14,fontWeight:700,fontFamily:SANS,background:gmbDone?C.green:C.accent,color:gmbDone?"#fff":C.dark}}>{gmbDone?"✓ Done today — tap to undo":`Done ${opt.l}`}</button>
         {mode==="vitamin"&&vitPrev>0&&<div onClick={()=>setDayS({rep:!day.rep})} style={{marginTop:8,fontSize:12,fontWeight:700,fontFamily:SANS,color:day.rep?C.green:C.textMid,cursor:"pointer"}}>{day.rep?"✓":"○"} Repeat session {vitPrev} today (counter stays put)</div>}

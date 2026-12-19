@@ -2,7 +2,7 @@
 
 **Live app:** https://fat2fit-fab721.gitlab.io
 
-v6.1.0 · personal training & nutrition tracker
+v6.2.0 · personal training & nutrition tracker
 
 ClaudeFit is a single-file app that stores everything on your own device (browser localStorage). No account, no server. Back up regularly: Settings → Export.
 
@@ -51,6 +51,7 @@ Sits above the gym card. Open it and pick today's session, like the gym picker. 
 
 - **📋 My routine:** the mobility and core routine (it used to be the evening protocol). Lift days get core plus one **slow RDL set** (60 kg, to failure, about 15 reps) and no wrist extension holds. Non-lift days add slow-loading when you did none the day before. Tick items off; **Rules** lists the pain and breathing guidelines.
 - **💊 GMB Vitamin** (about 20 min) and **🐻 GMB Elements** (about 45 min): just one **Done** button, nothing else to log. Vitamin shows which session you're on (of about 50).
+- **🦵 Higher Kicks:** GMAU's free *30 Days to Higher Kicks* program (Adam Gerrald). Shows only today's day: tick each stretch or kick, then **Done day N**. Rest days (4, 8 … 28) just need Done. Links to the video, the PDF guide (pictures of every stretch) and the GMAU page.
 - **🏋️ Bar work:** front squat, RDL, military press and standing row with the light bar. Unchanged in v6.0.0; the light press here is practice for the heavy one.
 
 ### 📊 Graphs
